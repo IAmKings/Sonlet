@@ -27,7 +27,6 @@ import com.sonlet.app.R
 import io.github.releasekite.core.UpdatePhase
 import io.github.releasekite.core.UpdateUiState
 import java.util.Locale
-import com.sonlet.app.ui.theme.AmberColors
 
 /**
  * 自绘更新弹窗:版式对齐 DESIGN.md(平面表面 + 1dp 边界 + 12dp 圆角,不用阴影/tonal 叠加)。
@@ -63,8 +62,8 @@ fun UpdateDialog(
     ) {
         Surface(
             modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            shape = RoundedCornerShape(2.dp),
-            color = AmberColors.Stage,
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
