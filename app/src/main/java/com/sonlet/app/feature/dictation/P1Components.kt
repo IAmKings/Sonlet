@@ -3,10 +3,13 @@ package com.sonlet.app.feature.dictation
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,17 +31,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -52,12 +54,17 @@ import androidx.compose.ui.unit.dp
 import com.sonlet.app.R
 import com.sonlet.app.dictation.core.DictationPhase
 import com.sonlet.app.dictation.core.DictationStyle
-import com.sonlet.app.dictation.core.HOLD_PHASES
 import com.sonlet.app.dictation.core.DictationUiState
+import com.sonlet.app.dictation.core.HOLD_PHASES
+import com.sonlet.app.ui.theme.AmberColors
+import com.sonlet.app.ui.theme.AmberSizes
+import com.sonlet.app.ui.theme.AmberSpace
+import com.sonlet.app.ui.theme.AmberType
 
 /**
- * P1 交互组件(DESIGN.md §1 P1 行):按住说话/滑动取消、真实采样波形、风格选择。
- * 波形仅基于真实采样 RMS,不充当"正在说话"的唯一判定(DESIGN.md §8)。
+ * P1 交互组件(DESIGN.md「Amber Roundel」):
+ * 主操作是琥珀圆盘,状态标记是圆盘(roundel),筛选是 32dp 胶囊,波形是镜像圆头柱。
+ * 波形仅基于真实采样 RMS,不充当"正在说话"的唯一判定。
  */
 
 /**
@@ -100,7 +107,10 @@ fun Modifier.voiceHoldGesture(
     }
 }
 
-/** 按住说话主按钮:按下即录、松开转写、上滑取消 */
+/**
+ * 按住说话主按钮:70dp 琥珀圆盘 + 白色麦克风,下方一行全大写小标签。
+ * 圆盘是 Amber Roundel 里唯一的主操作形态,不再用文字按钮。
+ */
 @Composable
 fun HoldToTalkButton(
     state: DictationUiState,
@@ -111,9 +121,9 @@ fun HoldToTalkButton(
 ) {
     val density = LocalDensity.current
     val cancelDrag = with(density) { 80.dp.toPx() }
-    val pressed = remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (pressed.value) 0.96f else 1f,
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = tween(120),
         label = "hold-press-scale",
     )
@@ -136,91 +146,99 @@ fun HoldToTalkButton(
     )
     val startAction = stringResource(R.string.a11y_voice_button_start)
     val finishAction = stringResource(R.string.a11y_voice_button_finish)
-    val containerColor = if (interactive) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    }
-    val contentColor = if (interactive) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
-    Box(
-        modifier = modifier
-            .scale(scale)
-            // 主按钮必须有容器:此前只有文字,onPrimary(白字)直接画在白面板上,
-            // 按住模式一进去就是一片空白(DESIGN.md §7 primary 底 + onPrimary 文字)。
-            .clip(RoundedCornerShape(12.dp))
-            .background(containerColor)
-            .testTag(HOLD_TO_TALK_TEST_TAG)
-            // 外接键盘/键盘导航:无法"按住",改成空格或回车切换(READY 开始,RECORDING 结束)。
-            .focusable(enabled = interactive)
-            .onKeyEvent { event ->
-                if (!interactive || event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                if (event.key != Key.Spacebar && event.key != Key.Enter) return@onKeyEvent false
-                when (state.phase) {
-                    DictationPhase.READY -> {
-                        pressed.value = true
-                        onPressStart()
-                        true
-                    }
-                    DictationPhase.RECORDING -> {
-                        pressed.value = false
-                        onPressRelease()
-                        true
-                    }
-                    else -> false
-                }
-            }
-            .then(
-                if (interactive) {
-                    Modifier.voiceHoldGesture(
-                        cancelDragDistance = cancelDrag,
-                        onPressStart = {
-                            pressed.value = true
-                            onPressStart()
-                        },
-                        onPressRelease = {
-                            pressed.value = false
-                            onPressRelease()
-                        },
-                        onPressCancel = {
-                            pressed.value = false
-                            onPressCancel()
-                        },
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .semantics {
-                contentDescription = a11y
-                if (interactive) {
-                    // TalkBack/外接键盘无法"按住":提供一个等效的单次动作
-                    customActions = listOf(
-                        CustomAccessibilityAction(
-                            if (state.phase == DictationPhase.READY) startAction else finishAction,
-                        ) {
-                            if (state.phase == DictationPhase.READY) onPressStart() else onPressRelease()
-                            true
-                        },
-                    )
-                }
-            },
+    // 未可交互时是"空圆环"(1dp keyline),不是灰色实心块——样式里没有禁用灰
+    val discColor: Color = if (interactive) AmberColors.Amber else AmberColors.Stage
+    val ringColor: Color = if (interactive) AmberColors.Amber else AmberColors.Keyline
+    val glyphColor: Color = if (interactive) AmberColors.OnAmber else AmberColors.Meta
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AmberSpace.l),
     ) {
+        Box(
+            modifier = Modifier
+                .size(AmberSizes.disc)
+                .scale(scale)
+                .clip(CircleShape)
+                .background(discColor)
+                .border(AmberSizes.hairline, ringColor, CircleShape)
+                .testTag(HOLD_TO_TALK_TEST_TAG)
+                // 外接键盘/键盘导航:无法"按住",改成空格或回车切换(READY 开始,RECORDING 结束)。
+                .focusable(enabled = interactive)
+                .onKeyEvent { event ->
+                    if (!interactive || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    if (event.key != Key.Spacebar && event.key != Key.Enter) return@onKeyEvent false
+                    when (state.phase) {
+                        DictationPhase.READY -> {
+                            pressed = true
+                            onPressStart()
+                            true
+                        }
+                        DictationPhase.RECORDING -> {
+                            pressed = false
+                            onPressRelease()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                .then(
+                    if (interactive) {
+                        Modifier.voiceHoldGesture(
+                            cancelDragDistance = cancelDrag,
+                            onPressStart = {
+                                pressed = true
+                                onPressStart()
+                            },
+                            onPressRelease = {
+                                pressed = false
+                                onPressRelease()
+                            },
+                            onPressCancel = {
+                                pressed = false
+                                onPressCancel()
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .semantics {
+                    contentDescription = a11y
+                    if (interactive) {
+                        // TalkBack/外接键盘无法"按住":提供一个等效的单次动作
+                        customActions = listOf(
+                            CustomAccessibilityAction(
+                                if (state.phase == DictationPhase.READY) startAction else finishAction,
+                            ) {
+                                if (state.phase == DictationPhase.READY) onPressStart() else onPressRelease()
+                                true
+                            },
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SonletIcons.Mic,
+                contentDescription = null,
+                tint = glyphColor,
+                modifier = Modifier.size(28.dp),
+            )
+        }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(vertical = 16.dp),
+            style = AmberType.capsCaption,
+            color = if (interactive) AmberColors.Grey else AmberColors.Meta,
         )
     }
 }
 
-/** 录音波形(真实 RMS 历史;RECORDING 之外保持静止,DESIGN.md §8) */
+/**
+ * 录音波形:以中线镜像的圆头柱。
+ * 已记录的柱是琥珀,静音/未开始的柱是 keyline —— 样式里的图表语言,不用直角柱。
+ */
 @Composable
 fun RecordingSurface(
     volumeLevel: Float,
@@ -241,86 +259,124 @@ fun RecordingSurface(
             history.value = FloatArray(WAVE_BARS)
         }
     }
-    val barColor = MaterialTheme.colorScheme.primary
-    // 静音时的基线别用最浅的 outlineVariant:那会让波形看起来"没渲染出来";
-    // 用 onSurfaceVariant 压到 35%,既安静又能读出"正在听"。
-    val trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-    Canvas(modifier = modifier.fillMaxWidth().height(36.dp)) {
-        val barWidth = size.width / (WAVE_BARS * 2f)
-        val step = barWidth * 2f
+    Canvas(modifier = modifier.fillMaxWidth().height(AmberSizes.barMax * 2)) {
+        val barWidth = AmberSizes.barWidth.toPx()
+        val gap = AmberSizes.barGap.toPx()
+        val step = barWidth + gap
+        val total = WAVE_BARS * step - gap
+        val startX = (size.width - total) / 2f
         val centerY = size.height / 2f
+        val maxHalf = AmberSizes.barMax.toPx()
         history.value.forEachIndexed { index, level ->
-            val h = (level.coerceIn(0f, 1f) * (size.height - 4.dp.toPx()))
-                .coerceAtLeast(2.dp.toPx())
+            val v = level.coerceIn(0f, 1f)
+            // 静止时留一条细线,读得出"正在听",也不假装有声音
+            val half = (v * maxHalf).coerceAtLeast(1.5.dp.toPx())
+            val color = if (v > 0.01f) AmberColors.Amber else AmberColors.Keyline
+            val x = startX + index * step
+            val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
             drawRoundRect(
-                color = if (h > 2.dp.toPx()) barColor else trackColor,
-                topLeft = Offset(index * step + barWidth / 2, centerY - h / 2),
-                size = Size(barWidth, h),
-                cornerRadius = CornerRadius(barWidth / 2, barWidth / 2),
+                color = color,
+                topLeft = Offset(x, centerY - half),
+                size = Size(barWidth, half),
+                cornerRadius = radius,
+            )
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(x, centerY),
+                size = Size(barWidth, half),
+                cornerRadius = radius,
             )
         }
     }
 }
 
-/** 风格选择(P1 FR-104):仅 READY 展示;规则处理,非语义润色(DESIGN.md P1) */
+/** 风格选择(P1 FR-104):仅 READY 展示;规则处理,非语义润色 */
 @Composable
 fun StyleSelector(
     selected: DictationStyle,
     onSelect: (DictationStyle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 无标题时这四个 chip 看起来像编辑器的附属装饰,用户不知道它在控制交付结果。
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(AmberSpace.l),
     ) {
-        Text(
-            text = stringResource(R.string.style_section_label),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SectionHead(text = stringResource(R.string.style_section_label))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AmberSpace.m),
         ) {
-            StyleChip(DictationStyle.VERBATIM, selected, onSelect)
-            StyleChip(DictationStyle.NATURAL, selected, onSelect)
-            StyleChip(DictationStyle.CONCISE, selected, onSelect)
-            StyleChip(DictationStyle.NOTES, selected, onSelect)
+            StyleCapsule(DictationStyle.VERBATIM, selected, onSelect)
+            StyleCapsule(DictationStyle.NATURAL, selected, onSelect)
+            StyleCapsule(DictationStyle.CONCISE, selected, onSelect)
+            StyleCapsule(DictationStyle.NOTES, selected, onSelect)
         }
     }
 }
 
+/** 区块标题:Heavy 14 全大写白;可选右侧琥珀色全大写链接 */
 @Composable
-private fun StyleChip(
+fun SectionHead(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = AmberType.sectionHead,
+        color = AmberColors.Text,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 筛选胶囊:32dp 高,选中是琥珀实心 + 白字,未选中是 1dp keyline 描边 + 白字。
+ * 这是样式里唯一的"选中"表达,不再用带勾选的深色分段控件。
+ */
+@Composable
+fun AmberCapsule(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bg = if (selected) AmberColors.Amber else Color.Transparent
+    val border = if (selected) AmberColors.Amber else AmberColors.Keyline
+    Box(
+        modifier = modifier
+            .height(AmberSizes.capsuleHeight)
+            .clip(CircleShape)
+            .background(bg)
+            .border(AmberSizes.hairline, border, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = AmberSizes.capsulePadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = AmberType.capsuleLabel,
+            color = AmberColors.Text,
+        )
+    }
+}
+
+@Composable
+private fun StyleCapsule(
     style: DictationStyle,
     selected: DictationStyle,
     onSelect: (DictationStyle) -> Unit,
 ) {
-    FilterChip(
+    AmberCapsule(
+        text = when (style) {
+            DictationStyle.VERBATIM -> stringResource(R.string.style_verbatim)
+            DictationStyle.NATURAL -> stringResource(R.string.style_natural)
+            DictationStyle.CONCISE -> stringResource(R.string.style_concise)
+            DictationStyle.NOTES -> stringResource(R.string.style_notes)
+        },
         selected = selected == style,
         onClick = { onSelect(style) },
-        label = {
-            Text(
-                when (style) {
-                    DictationStyle.VERBATIM -> stringResource(R.string.style_verbatim)
-                    DictationStyle.NATURAL -> stringResource(R.string.style_natural)
-                    DictationStyle.CONCISE -> stringResource(R.string.style_concise)
-                    DictationStyle.NOTES -> stringResource(R.string.style_notes)
-                },
-                style = MaterialTheme.typography.labelLarge,
-            )
-        },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
     )
 }
 
-private const val WAVE_BARS = 40
+private const val WAVE_BARS = 29
 
 /** 按住按钮的测试标记:UI 测试据此断言"节点在 STARTING 阶段未被移出组合" */
 internal const val HOLD_TO_TALK_TEST_TAG = "hold-to-talk-button"

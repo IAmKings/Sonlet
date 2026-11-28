@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -159,11 +160,11 @@ fun PermissionRationaleSurface(
                     Text(stringResource(R.string.btn_back_to_edit))
                 }
                 if (state.permanentlyDenied) {
-                    Button(onClick = onOpenSettings) {
+                    Button(onClick = onOpenSettings, shape = RoundedCornerShape(2.dp)) {
                         Text(stringResource(R.string.btn_open_settings))
                     }
                 } else {
-                    Button(onClick = onRequest) {
+                    Button(onClick = onRequest, shape = RoundedCornerShape(2.dp)) {
                         Text(stringResource(R.string.btn_start))
                     }
                 }
