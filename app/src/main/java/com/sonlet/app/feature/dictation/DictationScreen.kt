@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -85,6 +86,15 @@ import com.sonlet.app.dictation.core.holdButtonVisible
 import com.sonlet.app.dictation.core.DictationStyle
 import com.sonlet.app.dictation.core.DictationUiState
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.sonlet.app.ui.theme.AmberColors
+import com.sonlet.app.ui.theme.AmberSizes
+import com.sonlet.app.ui.theme.AmberSpace
+import com.sonlet.app.ui.theme.AmberType
 
 /**
  * P0 主页面 DictationEditorScreen(PRD §5.1、DESIGN.md §5)。
@@ -182,24 +192,41 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
         // 200% 字体下固定区块会撑破一屏,整页可滚动;导航栏内边距放在滚动容器外,
         // 否则内容滚到底部时会盖住手势条
         val scrollState = rememberScrollState()
+        val focusManager = LocalFocusManager.current
+        // 进入录音/转写时收键盘并回到顶部:否则光标留在编辑面,系统会把页面滚到输入行,
+        // 页头被状态栏切掉(实测 RECORDING 截图出现)
+        LaunchedEffect(state.phase) {
+            if (state.phase != DictationPhase.READY) {
+                focusManager.clearFocus()
+                scrollState.scrollTo(0)
+            }
+        }
         // 编辑面按"一屏减去固定区块"给高度:固定区块(页头/风格/控制面/模式行)在默认字号下
         // 约 470dp,超出部分由滚动兜底,不再用 weight(滚动容器的测量高度是无限的)
         // 横屏只有 ~356dp 高,固定下限 200dp 会把控制面整个顶出屏幕,短屏时收到 96dp
         val editorMinHeight = if (maxHeight < 600.dp) 96.dp else 200.dp
         val editorHeight = (maxHeight - 470.dp).coerceAtLeast(editorMinHeight)
+        // 录音/转写时编辑面收窄:计时大数字本身占高度,不收窄会把"取消"和模式胶囊挤出屏幕
+        val activeEditorHeight = if (state.phase == DictationPhase.READY) {
+            editorHeight
+        } else {
+            editorHeight.coerceAtMost(112.dp)
+        }
 
+        // 页头固定在滚动容器之外:录音时页面会因为计时大数字变高而滚动,
+        // 页头若在滚动区里会被状态栏切掉(实测截图出现过)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .verticalScroll(scrollState)
                 .padding(horizontal = horizontalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(modifier = contentModifier) {
                 Header(onCheckUpdate = onCheckUpdate)
+                Column(modifier = Modifier.weight(1f).verticalScroll(scrollState)) {
                 Editor(
                     value = editorValue,
                     onValueChange = {
@@ -208,7 +235,7 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(editorHeight),
+                        .height(activeEditorHeight),
                 )
                 if (permission.deniedOnce && !permission.granted) {
                     Spacer(Modifier.height(4.dp))
@@ -246,6 +273,7 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
                     onDismissError = viewModel::dismissError,
                     onOpenSettings = { openAppSettings(context) },
                 )
+                }
             }
         }
 
@@ -290,31 +318,28 @@ private fun Header(onCheckUpdate: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 16.dp),
+            .padding(top = 12.dp, bottom = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            text = "\u00BB",
+            style = AmberType.pageTitle.copy(fontSize = 22.sp, letterSpacing = 0.sp),
+            color = AmberColors.Amber,
         )
+        Spacer(Modifier.width(10.dp))
         Text(
-            text = "· " + stringResource(R.string.header_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = stringResource(R.string.app_name).uppercase(),
+            style = AmberType.pageTitle.copy(fontSize = 21.sp, letterSpacing = 1.2.sp),
+            color = AmberColors.Text,
         )
         Spacer(Modifier.weight(1f))
-        TextButton(
-            onClick = onCheckUpdate,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.action_check_update),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        Text(
+            text = stringResource(R.string.action_check_update).uppercase(),
+            style = AmberType.capsLink.copy(color = AmberColors.Amber),
+            modifier = Modifier
+                .clickable(onClick = onCheckUpdate)
+                .padding(vertical = 10.dp, horizontal = 2.dp),
+        )
     }
 }
 
@@ -326,46 +351,36 @@ private fun Editor(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = if (isFocused) 2.dp else 1.dp,
-            color = if (isFocused) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outline
-            },
-        ),
-    ) {
+    // 规格里没有卡片:正文直接落在画布上,只用一条 hairline 收尾
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
+                .fillMaxWidth()
+                .weight(1f, fill = false)
                 .onFocusChanged { isFocused = it.isFocused },
-            textStyle = TextStyle(
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            textStyle = AmberType.body.copy(color = AmberColors.Text),
+            cursorBrush = SolidColor(AmberColors.Amber),
             decorationBox = { innerTextField ->
                 Box {
                     if (value.text.isEmpty()) {
                         Text(
                             text = stringResource(R.string.editor_placeholder),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = AmberType.body,
+                            color = AmberColors.Meta,
                         )
                     }
                     innerTextField()
                 }
             },
+        )
+        Spacer(Modifier.height(14.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(if (isFocused) 2.dp else 1.dp)
+                .background(if (isFocused) AmberColors.Amber else AmberColors.Hairline),
         )
     }
 }
@@ -386,120 +401,63 @@ private fun ControlPanel(
     onDismissError: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    // DESIGN.md §4:平面表面 + 1dp 边界;不用 tonalElevation —— M3 会拿 primary
-    // 当地面色叠加,把控制面染成品牌色,抢走主按钮的强调。
-    Surface(
-        modifier = modifier.padding(vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    // 规格:无卡片、无容器底色,状态与操作直接排在画布上
+    Column(
+        modifier = modifier.fillMaxWidth().padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(AmberSpace.gap),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            StatusRow(state, limitMs)
-            if (state.phase == DictationPhase.RECORDING) {
-                val waveformDescription = stringResource(R.string.a11y_waveform)
-                RecordingSurface(
-                    volumeLevel = state.volumeLevel,
-                    recording = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics {
-                            contentDescription = waveformDescription
-                        },
-                )
-            }
-            ActionRow(
-                state = state,
-                holdMode = holdMode,
-                onStart = onStart,
-                onHoldStart = onHoldStart,
-                onFinish = onFinish,
-                onCancel = onCancel,
-                onRetryModel = onRetryModel,
-                onDismissError = onDismissError,
-                onOpenSettings = onOpenSettings,
-            )
-            ModeToggleRow(
-                state = state,
-                holdMode = holdMode,
-                onHoldModeChange = onHoldModeChange,
+        StatusRow(state = state, limitMs = limitMs)
+        if (state.phase == DictationPhase.RECORDING) {
+            RecordingSurface(
+                volumeLevel = 0f,
+                recording = true,
             )
         }
+        ActionRow(
+            state = state,
+            holdMode = holdMode,
+            onStart = onStart,
+            onFinish = onFinish,
+            onCancel = onCancel,
+            onRetryModel = onRetryModel,
+            onDismissError = onDismissError,
+            onOpenSettings = onOpenSettings,
+            onHoldStart = onHoldStart,
+        )
+        ModeToggleRow(state = state, holdMode = holdMode, onHoldModeChange = onHoldModeChange)
     }
 }
 
 /** 中性文字按钮(DESIGN.md §7:取消不用品牌主色,避免与主动作混淆) */
-@Composable
-private fun NeutralTextButton(text: String, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.labelLarge)
-    }
-}
+/** 次操作统一走 CapsLink */
 
 @Composable
 private fun StatusRow(state: DictationUiState, limitMs: Long) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        when (state.phase) {
-            DictationPhase.PREPARING ->
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            DictationPhase.RECORDING ->
-                Icon(
-                    imageVector = SonletIcons.Mic,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            else ->
-                Icon(
-                    imageVector = SonletIcons.Mic,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-        }
-        // READY 时状态行是"背景说明",不该和主按钮的"开始语音输入"等重;
-        // 降一档字号与颜色,把视觉重心让给按钮(DESIGN.md §7 文字在前、动作在后)。
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = statusText(state),
-            style = if (state.phase == DictationPhase.READY) {
-                MaterialTheme.typography.bodyMedium
-            } else {
-                MaterialTheme.typography.bodyLarge
-            },
-            color = when (state.phase) {
-                DictationPhase.ERROR -> MaterialTheme.colorScheme.error
-                DictationPhase.READY -> MaterialTheme.colorScheme.onSurfaceVariant
-                else -> MaterialTheme.colorScheme.onSurface
-            },
-            modifier = Modifier
-                .weight(1f)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+            text = phaseLabel(state).uppercase(),
+            style = AmberType.capsCaption,
+            color = AmberColors.Meta,
         )
-        // 计时仅在录音中展示;STARTING 不显示已录时长(DESIGN.md §6)
         if (state.phase == DictationPhase.RECORDING) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = clockText(state.durationMs),
+                    style = AmberType.heroFigure.copy(color = AmberColors.Text),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "/ " + clockText(limitMs),
+                    style = AmberType.capsCaption.copy(color = AmberColors.Meta),
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+        } else {
             Text(
-                text = formatTimer(state.durationMs, limitMs),
-                style = TextStyle(
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = statusText(state),
+                style = AmberType.rowTitle,
+                color = if (state.phase == DictationPhase.ERROR) AmberColors.Amber else AmberColors.Text,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }
@@ -522,143 +480,160 @@ internal fun ActionRow(
     LaunchedEffect(state.phase) {
         if (state.phase !in HOLD_PHASES) gestureInProgress = false
     }
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AmberSpace.xl),
     ) {
         // 按住说话模式(FR-101):READY/STARTING/RECORDING 阶段由手势组件接管主按钮。
         // STARTING 必须保留——按下会立刻推进到 STARTING,此刻移出组合会丢掉松手事件。
         if (holdButtonVisible(state.phase, holdMode, gestureInProgress)) {
-            if (state.phase != DictationPhase.READY) {
-                NeutralTextButton(text = stringResource(R.string.btn_cancel), onClick = onCancel)
-            }
             HoldToTalkButton(
                 state = state,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp),
-                onPressStart = {
-                    gestureInProgress = true
-                    onHoldStart()
-                },
-                onPressRelease = {
-                    gestureInProgress = false
-                    onFinish()
-                },
-                onPressCancel = {
-                    gestureInProgress = false
-                    onCancel()
-                },
+                modifier = Modifier,
+                onPressStart = onHoldStart,
+                onPressRelease = onFinish,
+                onPressCancel = onCancel,
             )
-            return@Row
-        }
-        when (state.phase) {
-            DictationPhase.READY -> PrimaryButton(
-                text = stringResource(R.string.btn_start),
-                icon = SonletIcons.Mic,
-                enabled = true,
-                onClick = onStart,
-                modifier = Modifier.weight(1f),
-            )
-            DictationPhase.RECORDING -> {
-                NeutralTextButton(text = stringResource(R.string.btn_cancel), onClick = onCancel)
-                PrimaryButton(
-                    text = stringResource(R.string.btn_finish),
-                    icon = SonletIcons.Stop,
+            if (state.phase != DictationPhase.READY) {
+                CapsLink(text = stringResource(R.string.btn_cancel), onClick = onCancel)
+            }
+        } else {
+            when (state.phase) {
+                DictationPhase.READY -> RoundelDisc(
+                    icon = SonletIcons.Mic,
+                    caption = stringResource(R.string.btn_start),
                     enabled = true,
-                    onClick = onFinish,
-                    modifier = Modifier.weight(1f),
+                    onClick = onStart,
                 )
-            }
-            DictationPhase.STARTING -> {
-                NeutralTextButton(text = stringResource(R.string.btn_cancel), onClick = onCancel)
-                PrimaryButton(
-                    text = stringResource(R.string.btn_state_starting),
-                    icon = null,
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            DictationPhase.TRANSCRIBING -> {
-                NeutralTextButton(text = stringResource(R.string.btn_cancel), onClick = onCancel)
-                PrimaryButton(
-                    text = stringResource(R.string.btn_state_transcribing),
-                    icon = null,
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            DictationPhase.PREPARING -> PrimaryButton(
-                text = stringResource(R.string.btn_state_preparing),
-                icon = null,
-                enabled = false,
-                onClick = {},
-                modifier = Modifier.weight(1f),
-            )
-            DictationPhase.CANCELLING -> PrimaryButton(
-                text = stringResource(R.string.btn_state_stopping),
-                icon = null,
-                enabled = false,
-                onClick = {},
-                modifier = Modifier.weight(1f),
-            )
-            DictationPhase.ERROR -> {
-                if (!state.errorCode.isModelError()) {
-                    NeutralTextButton(
-                        text = stringResource(R.string.btn_back_to_edit),
-                        onClick = onDismissError,
+                DictationPhase.RECORDING -> {
+                    RoundelDisc(
+                        icon = SonletIcons.Stop,
+                        caption = stringResource(R.string.btn_finish),
+                        enabled = true,
+                        onClick = onFinish,
                     )
+                    CapsLink(text = stringResource(R.string.btn_cancel), onClick = onCancel)
                 }
-                if (state.errorCode.isMicPermissionError()) {
-                    PrimaryButton(
-                        text = stringResource(R.string.btn_open_settings),
+                DictationPhase.STARTING -> {
+                    RoundelDisc(
                         icon = null,
-                        enabled = true,
-                        onClick = onOpenSettings,
-                        modifier = Modifier.weight(1f),
+                        caption = stringResource(R.string.btn_state_starting),
+                        enabled = false,
+                        onClick = {},
                     )
-                } else if (state.errorCode.isModelError() || state.errorCode.canRetrySession()) {
-                    PrimaryButton(
-                        text = stringResource(R.string.btn_retry),
-                        icon = SonletIcons.Mic,
-                        enabled = true,
-                        onClick = if (state.errorCode.isModelError()) onRetryModel else onStart,
-                        modifier = Modifier.weight(1f),
+                    CapsLink(text = stringResource(R.string.btn_cancel), onClick = onCancel)
+                }
+                DictationPhase.TRANSCRIBING -> {
+                    RoundelDisc(
+                        icon = null,
+                        caption = stringResource(R.string.btn_state_transcribing),
+                        enabled = false,
+                        onClick = {},
                     )
+                    CapsLink(text = stringResource(R.string.btn_cancel), onClick = onCancel)
+                }
+                DictationPhase.PREPARING -> RoundelDisc(
+                    icon = null,
+                    caption = stringResource(R.string.btn_state_preparing),
+                    enabled = false,
+                    onClick = {},
+                )
+                DictationPhase.CANCELLING -> RoundelDisc(
+                    icon = null,
+                    caption = stringResource(R.string.btn_state_stopping),
+                    enabled = false,
+                    onClick = {},
+                )
+                DictationPhase.ERROR -> {
+                    if (state.errorCode.isMicPermissionError()) {
+                        RoundelDisc(
+                            icon = null,
+                            caption = stringResource(R.string.btn_open_settings),
+                            enabled = true,
+                            onClick = onOpenSettings,
+                        )
+                    } else if (state.errorCode.isModelError() || state.errorCode.canRetrySession()) {
+                        RoundelDisc(
+                            icon = SonletIcons.Mic,
+                            caption = stringResource(R.string.btn_retry),
+                            enabled = true,
+                            onClick = if (state.errorCode.isModelError()) onRetryModel else onStart,
+                        )
+                    }
+                    if (!state.errorCode.isModelError()) {
+                        CapsLink(
+                            text = stringResource(R.string.btn_back_to_edit),
+                            onClick = onDismissError,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** 主按钮(DESIGN.md §7):primary 底、最小高 56dp;禁用时保留语义文案 */
+/** 主操作:70dp 琥珀圆盘 + 下方全大写标签;禁用时换成 slab 底与 meta 字 */
 @Composable
-private fun PrimaryButton(
-    text: String,
+private fun RoundelDisc(
     icon: ImageVector?,
+    caption: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 56.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AmberSpace.l),
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(AmberSizes.disc)
+                .clip(CircleShape)
+                .background(if (enabled) AmberColors.Amber else AmberColors.SlabBack)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (enabled) AmberColors.OnAmber else AmberColors.Meta,
+                    modifier = Modifier.size(AmberSizes.discGlyph),
+                )
+            }
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(
+            text = caption.uppercase(),
+            style = AmberType.capsCaption,
+            color = if (enabled) AmberColors.Text else AmberColors.Meta,
+        )
     }
+}
+
+/** 次操作:琥珀色全大写文字链接 */
+@Composable
+private fun CapsLink(text: String, onClick: () -> Unit) {
+    Text(
+        text = text.uppercase(),
+        style = AmberType.capsLink,
+        color = AmberColors.Amber,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 6.dp),
+    )
+}
+
+/** 主按钮(DESIGN.md §7):primary 底、最小高 56dp;禁用时保留语义文案 */
+/** 主操作统一走 RoundelDisc */
+
+
+/** 阶段名用作 overline:规格里这行是英文小字 */
+private fun phaseLabel(state: DictationUiState): String = state.phase.name
+
+/** mm:ss,供大数字与分母复用 */
+private fun clockText(ms: Long): String {
+    val total = (ms / 1000).toInt().coerceAtLeast(0)
+    return "%02d:%02d".format(total / 60, total % 60)
 }
 
 @Composable
@@ -709,14 +684,7 @@ internal fun formatTimer(durationMs: Long, limitMs: Long): String {
 
 /** P1 交互模式切换:仅 READY/RECORDING 展示;随时可切,行为对当前会话安全 */
 /** 选中标记:除了填充色再给一个勾,色觉障碍与高对比度下也能分辨(DESIGN.md §3) */
-@Composable
-private fun SegmentCheck() {
-    Icon(
-        imageVector = SonletIcons.Check,
-        contentDescription = null,
-        modifier = Modifier.size(18.dp),
-    )
-}
+/** 选中态由琥珀胶囊自身表达 */
 
 @Composable
 private fun ModeToggleRow(
@@ -727,49 +695,20 @@ private fun ModeToggleRow(
     val toggleVisible = state.phase == DictationPhase.READY ||
         state.phase == DictationPhase.RECORDING
     if (!toggleVisible) return
-    // 用 selected 表达"当前选中的是哪个",而不是拿 enabled 冒充选中:
-    // 旧写法把当前模式画成禁用灰、另一项画成品牌橙,读起来恰好相反。
-    // 深色下 primaryContainer 是 #582516 的深红实心块,紧贴主按钮上方,两块暖色抢主次
-    // (DESIGN.md §1「录音状态必须比品牌装饰更明确」)。深色改中性容器 + 品牌色文字,
-    // 让主按钮独占暖色;浅色 primaryContainer 本就是淡橙,保持原样。
-    val dark = isSystemInDarkTheme()
-    val scheme = MaterialTheme.colorScheme
-    val segColors = SegmentedButtonDefaults.colors(
-        // 深色下 primaryContainer 是 #6E2E1B 的深红实心块,紧贴主按钮上方,两块暖色抢主次;
-        // surfaceContainerHighest 未在主题里定义,会落回 M3 基线的紫灰。故用品牌色低透明度叠加,
-        // 既留在暖色调里,又不与主按钮争面积。浅色 primaryContainer 本就是淡橙,保持原样。
-        activeContainerColor = if (dark) scheme.primary.copy(alpha = 0.18f) else scheme.primaryContainer,
-        activeContentColor = if (dark) scheme.onSurface else scheme.onPrimaryContainer,
-        activeBorderColor = if (dark) scheme.primary.copy(alpha = 0.55f) else scheme.primary,
-        inactiveContainerColor = scheme.surface,
-        inactiveContentColor = scheme.onSurfaceVariant,
-        inactiveBorderColor = scheme.outlineVariant,
-    )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        SegmentedButton(
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AmberSpace.m, Alignment.CenterHorizontally),
+    ) {
+        AmberCapsule(
+            text = stringResource(R.string.mode_toggle_tap),
             selected = !holdMode,
             onClick = { onHoldModeChange(false) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            colors = segColors,
-            icon = { if (!holdMode) SegmentCheck() },
-        ) {
-            Text(
-                stringResource(R.string.mode_toggle_tap),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-        SegmentedButton(
+        )
+        AmberCapsule(
+            text = stringResource(R.string.mode_toggle_hold),
             selected = holdMode,
             onClick = { onHoldModeChange(true) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            colors = segColors,
-            icon = { if (holdMode) SegmentCheck() },
-        ) {
-            Text(
-                stringResource(R.string.mode_toggle_hold),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        )
     }
 }
 
