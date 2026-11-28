@@ -114,6 +114,10 @@ dictation/core  交付（通道携带 sessionId + resultId）
 编辑器
 ```
 
+![一次听写的状态流转：PREPARING → READY → STARTING → RECORDING → TRANSCRIBING → READY，取消总线汇入 CANCELLING，失败进入 ERROR](docs/diagrams/sonlet-state-machine.png)
+
+<sub>七态主行、从三个阶段汇入的取消总线、以及唯一的失败出口；左下角是这条链上要守的三条不变量。</sub>
+
 这条链上有三个不变量，代码里比注释更严格地守着它们：
 
 **① 一次会话只交付一次。** `markDelivered` 负责「已发射」去重，`confirmDelivered` 负责「已消费」关窗；取消、切后台、进入错误态都会 `revoke`，让还在通道里排队的结果作废。所以不会出现「取消了，两秒后文字又冒出来」。
@@ -121,6 +125,10 @@ dictation/core  交付（通道携带 sessionId + resultId）
 **② 迟到的清理不留痕。** 采集线程阻塞在 `AudioRecord.read()` 时，2 秒预算只够发出停机请求；超预算的那次清理会被 `releasePending` 记着，读循环真正退出后才收尾，且不会写新会话的状态。新录音要么等它退出，要么明确拒绝（`RECORDER_BUSY`）。
 
 **③ 插入按「交付当刻」计算。** 不用开始录音时的快照，而是交付瞬间的光标与选区；代理对中间的光标会被吸附到字符边界，句末补空格只在需要时发生。
+
+![交付窗口：beginSession 开窗、confirmDelivered 关窗、revoke 作废，右侧是命令 × 阶段对照表](docs/diagrams/sonlet-delivery-window.png)
+
+<sub>「取消」和「路由变化」看着像同一件事：前者是结果不要了，任何阶段都关窗；后者是设备换了但音频还在，转写阶段不取消。</sub>
 
 完整的状态迁移（命令 × 阶段）与各层契约见[开发与发布](docs/development.md#听写状态机)。
 
