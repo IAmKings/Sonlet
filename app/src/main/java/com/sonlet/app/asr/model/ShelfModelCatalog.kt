@@ -13,8 +13,11 @@ object ShelfModelCatalog {
     const val MODEL_ID = "sensevoice-int8"
     const val COMPAT_VERSION = 1
 
-    /** 模型包(SHA-256 of manifest);未发布前为空,此时 managed 变体只提示「模型未安装」 */
-    const val PACKAGE_DIGEST = "319459fde368a541df07db10069707408cd38fa1680a43c534835f8224f2f955"
+    /**
+     * 包内容指纹:`files[]` 按路径排序后规范化 JSON 的 SHA-256(见 ModelShelf `PackageContentId`)。
+     * 包内文件有任何变化都必须同步更新这里,否则库里旧包会被当成新包。
+     */
+    const val PACKAGE_DIGEST = "414332c02decae90da032dbc5fcbfcb4c81a9ba7eab61c9a6ba55938bbd55723"
 
     const val MANIFEST_URL = "https://github.com/IAmKings/Sonlet/releases/download/models-v1/manifest.json"
 
