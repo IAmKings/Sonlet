@@ -83,4 +83,6 @@
     <string name="update_retry">重试</string>
     <string name="update_failed">下载失败，请检查网络后重试。</string>
     <string name="action_check_update">检查更新</string>
+    <string name="btn_install_model">下载模型</string>
+    <string name="btn_install_model_progress">正在下载 %1$d%%</string>
 </resources>

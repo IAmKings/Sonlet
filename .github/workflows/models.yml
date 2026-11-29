@@ -1,0 +1,75 @@
+name: Model Package
+
+# 把 SenseVoice 模型打成 ModelShelf 共享库包,并以扁平资产形式托管在 Release。
+# manifest.json 与 model.int8.onnx 必须放在同一 Release 标签下:SDK 用清单里的
+# 相对路径解析下载地址。篡改清单会改变 packageDigest,客户端会拒绝复用。
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 模型包 Release 标签（如 models-v1）
+        type: string
+        required: true
+        default: models-v1
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: 打包并发布模型
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache/downloads
+          key: sensevoice-archive-7d1efa2138a65b0b
+
+      - name: 获取模型资产
+        run: bash scripts/fetch_model.sh
+
+      - name: 生成清单与 packageDigest
+        id: package
+        run: |
+          bash scripts/package_model.sh | tee /tmp/package.txt
+          {
+            echo "digest=$(grep '^packageDigest=' /tmp/package.txt | cut -d= -f2)"
+            echo "sha256=$(grep '^sha256=' /tmp/package.txt | cut -d= -f2)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: 校正清单中的相对路径
+        run: |
+          # dist 里 payload 与清单同级,发布后在 Release 资产目录下同样同级
+          test -f dist/models/v1/manifest.json
+          test -f dist/models/v1/model.int8.onnx
+
+      - name: 发布模型包
+        run: |
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --title "SenseVoice 模型包" \
+              --notes "ModelShelf 共享库包。packageDigest 见运行汇总。" \
+              --prerelease
+          fi
+          gh release upload "$RELEASE_TAG" \
+            dist/models/v1/manifest.json \
+            dist/models/v1/model.int8.onnx \
+            --clobber
+
+      - name: 汇总
+        run: |
+          {
+            echo "### 模型包 $RELEASE_TAG"
+            echo ""
+            echo "- modelId: \`sensevoice-int8\`"
+            echo "- packageDigest: \`${{ steps.package.outputs.digest }}\`"
+            echo "- model sha256: \`${{ steps.package.outputs.sha256 }}\`"
+            echo "- manifest: https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/manifest.json"
+            echo ""
+            echo "客户端常量见 \`app/src/main/java/com/sonlet/app/asr/model/ShelfModelCatalog.kt\`。"
+          } >> "$GITHUB_STEP_SUMMARY"

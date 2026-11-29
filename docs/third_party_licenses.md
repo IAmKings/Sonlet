@@ -35,3 +35,9 @@
 - [ ] 法务/合规负责人签字确认上表
 - [x] 候选 APK 已打包 `assets/NOTICE.txt` 和归档许可原文，随分发签字复核完整性
 - [ ] 更新 `models/manifest.json` 的 `license_review` 字段为 CONFIRMED
+
+## ModelShelf SDK（0.1.7 起随包分发，仅 managed 变体首次下载模型时使用）
+
+| 组件 | 版本 | 许可 | 状态 |
+|---|---|---|---|
+| ModelShelf SDK | 0.1.0-beta.9 | MIT | 已随包分发（`docs/licenses/modelshelf-LICENSE`） |

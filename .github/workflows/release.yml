@@ -106,45 +106,60 @@ jobs:
       - name: 获取模型资产
         run: bash scripts/fetch_model.sh
 
-      - name: 构建 Release
+      - name: 构建 bundled 候选
         env:
           VERSION: ${{ steps.version.outputs.version }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           ./gradlew testDebugUnitTest lintRelease assembleRelease --console=plain \
+            -PmodelDistribution=bundled \
             -PsonletVersionName="$VERSION" -PsonletVersionCode="$VERSION_CODE"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk \
+            "dist/Sonlet-$VERSION-bundled-arm64-v8a.apk"
 
-      - name: 校验 APK
+      - name: 构建 managed 候选
         env:
-          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
-          python3 scripts/verify_release_apk.py "$TAG" \
-            --apk app/build/outputs/apk/release/app-release.apk \
-            --build-tools "$ANDROID_HOME/build-tools/36.0.0"
+          ./gradlew assembleRelease --console=plain \
+            -PmodelDistribution=managed \
+            -PsonletVersionName="$VERSION" -PsonletVersionCode="$VERSION_CODE"
+          cp app/build/outputs/apk/release/app-release.apk \
+            "dist/Sonlet-$VERSION-managed-arm64-v8a.apk"
 
-      - name: 打印签名信息
-        run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs \
-            app/build/outputs/apk/release/app-release.apk
-
-      - name: 打包候选件
-        id: artifact
+      - name: 校验两个候选包
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          ASSET="Sonlet-$VERSION-arm64-v8a.apk"
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/$ASSET"
-          SHA=$(sha256sum "dist/$ASSET" | awk '{print $1}')
-          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
-          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          for variant in bundled managed; do
+            APK="dist/Sonlet-$VERSION-$variant-arm64-v8a.apk"
+            python3 scripts/verify_release_apk.py "$TAG" --variant "$variant" \
+              --apk "$APK" --build-tools "$ANDROID_HOME/build-tools/36.0.0"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+          done
+
+      - name: 打包候选件
+        id: artifact
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BUNDLED="dist/Sonlet-$VERSION-bundled-arm64-v8a.apk"
+          MANAGED="dist/Sonlet-$VERSION-managed-arm64-v8a.apk"
+          {
+            echo "bundled_sha256=$(sha256sum "$BUNDLED" | awk '{print $1}')"
+            echo "managed_sha256=$(sha256sum "$MANAGED" | awk '{print $1}')"
+            echo "bundled_size=$(stat -c%s "$BUNDLED")"
+            echo "managed_size=$(stat -c%s "$MANAGED")"
+          } >> "$GITHUB_OUTPUT"
 
       - name: 上传候选包
         uses: actions/upload-artifact@v7
         with:
-          name: sonlet-release-apk
-          path: dist/${{ steps.artifact.outputs.asset }}
+          name: sonlet-release-apks
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -153,19 +168,21 @@ jobs:
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
-          ASSET: ${{ steps.artifact.outputs.asset }}
-          SHA: ${{ steps.artifact.outputs.sha256 }}
+          BUNDLED_SHA: ${{ steps.artifact.outputs.bundled_sha256 }}
+          MANAGED_SHA: ${{ steps.artifact.outputs.managed_sha256 }}
+          BUNDLED_SIZE: ${{ steps.artifact.outputs.bundled_size }}
+          MANAGED_SIZE: ${{ steps.artifact.outputs.managed_size }}
           RUN_ID: ${{ github.run_id }}
         run: |
           {
             echo "### 候选包 $TAG"
             echo ""
             echo "- versionCode: \`$VERSION_CODE\`"
-            echo "- 资产: \`$ASSET\`"
-            echo "- SHA-256: \`$SHA\`"
+            echo "- bundled: \`Sonlet-$VERSION-bundled-arm64-v8a.apk\` ($BUNDLED_SIZE 字节, SHA-256 \`$BUNDLED_SHA\`)"
+            echo "- managed: \`Sonlet-$VERSION-managed-arm64-v8a.apk\` ($MANAGED_SIZE 字节, SHA-256 \`$MANAGED_SHA\`)"
             echo "- run_id: \`$RUN_ID\`"
             echo ""
-            echo "公开发布请执行 Publish 工作流,传入上面的 tag、run_id、SHA-256;"
+            echo "公开发布请执行 Publish 工作流,传入 tag、run_id 与两个 SHA-256;"
             echo "该工作流需要 release environment 批准。"
           } >> "$GITHUB_STEP_SUMMARY"
           ls -lh dist/*.apk >> "$GITHUB_STEP_SUMMARY" 2>&1 || true

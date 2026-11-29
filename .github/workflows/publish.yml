@@ -14,7 +14,11 @@ on:
         type: string
         required: true
       expected_sha256:
-        description: 候选包 APK 的 SHA-256（见该 run 汇总）
+        description: bundled 候选包的 SHA-256（见该 run 汇总）
+        type: string
+        required: true
+      expected_sha256_managed:
+        description: managed 候选包的 SHA-256（见该 run 汇总）
         type: string
         required: true
       approved_by:
@@ -40,6 +44,7 @@ jobs:
       TAG: ${{ inputs.tag }}
       RUN_ID: ${{ inputs.run_id }}
       EXPECTED_SHA: ${{ inputs.expected_sha256 }}
+      EXPECTED_SHA_MANAGED: ${{ inputs.expected_sha256_managed }}
       APPROVED_BY: ${{ inputs.approved_by }}
     steps:
       - name: 确认批准环境已配置
@@ -71,47 +76,60 @@ jobs:
           fi
 
       - name: 下载候选包
-        run: gh run download "$RUN_ID" -n sonlet-release-apk -D dist
+        run: gh run download "$RUN_ID" -n sonlet-release-apks -D dist
 
       - name: 校验制品摘要
         run: |
-          APK=$(find dist -name '*.apk' -type f | head -n 1)
-          if [ -z "$APK" ]; then
-            echo "::error::候选 artifact 中没有 APK"
+          VERSION="${TAG#v}"
+          BUNDLED=$(find dist -name "*-bundled-*.apk" -type f | head -n 1)
+          MANAGED=$(find dist -name "*-managed-*.apk" -type f | head -n 1)
+          if [ -z "$BUNDLED" ] || [ -z "$MANAGED" ]; then
+            echo "::error::候选 artifact 必须同时包含 bundled 与 managed 包"
             exit 1
           fi
-          ACTUAL=$(sha256sum "$APK" | awk '{print $1}')
-          if [ "$ACTUAL" != "$EXPECTED_SHA" ]; then
-            echo "::error::制品摘要不符:期望 $EXPECTED_SHA,实得 $ACTUAL"
-            exit 1
-          fi
-          echo "APK=$APK" >> "$GITHUB_ENV"
-          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          for pair in "$BUNDLED:$EXPECTED_SHA" "$MANAGED:$EXPECTED_SHA_MANAGED"; do
+            file="${pair%%:*}"; want="${pair##*:}"
+            actual=$(sha256sum "$file" | awk '{print $1}')
+            if [ "$actual" != "$want" ]; then
+              echo "::error::$file 摘要不符:期望 $want,实得 $actual"
+              exit 1
+            fi
+          done
+          {
+            echo "APK_BUNDLED=$BUNDLED"
+            echo "APK_MANAGED=$MANAGED"
+            echo "VERSION=$VERSION"
+          } >> "$GITHUB_ENV"
 
       - name: 发布（不覆盖既有附件）
         run: |
-          ASSET="Sonlet-$VERSION-arm64-v8a.apk"
-          cp "$APK" "$ASSET"
+          B_ASSET="Sonlet-$VERSION-bundled-arm64-v8a.apk"
+          M_ASSET="Sonlet-$VERSION-managed-arm64-v8a.apk"
+          cp "$APK_BUNDLED" "$B_ASSET"
+          cp "$APK_MANAGED" "$M_ASSET"
 
           if gh release view "$TAG" > /dev/null 2>&1; then
-            if ! gh release download "$TAG" -p "$ASSET" -D existing > /dev/null 2>&1; then
-              echo "::error::Release $TAG 已存在但没有 $ASSET,拒绝改动远端"
-              exit 1
-            fi
-            EXISTING=$(sha256sum "existing/$ASSET" | awk '{print $1}')
-            if [ "$EXISTING" = "$EXPECTED_SHA" ]; then
-              echo "Release $TAG 已是该制品,无需重复发布"
-              exit 0
-            fi
-            echo "::error::Release $TAG 已有不同摘要的附件($EXISTING),保留原附件"
-            exit 1
+            for pair in "$B_ASSET:$EXPECTED_SHA" "$M_ASSET:$EXPECTED_SHA_MANAGED"; do
+              asset="${pair%%:*}"; want="${pair##*:}"
+              if ! gh release download "$TAG" -p "$asset" -D existing > /dev/null 2>&1; then
+                echo "::error::Release $TAG 已存在但没有 $asset,拒绝改动远端"
+                exit 1
+              fi
+              have=$(sha256sum "existing/$asset" | awk '{print $1}')
+              if [ "$have" != "$want" ]; then
+                echo "::error::Release $TAG 的 $asset 摘要不同($have),保留原附件"
+                exit 1
+              fi
+            done
+            echo "Release $TAG 已是这两个制品,无需重复发布"
+            exit 0
           fi
 
           CREATED=0
           if gh release create "$TAG" --title "Sonlet $VERSION" --generate-notes --verify-tag; then
             CREATED=1
           fi
-          if ! gh release upload "$TAG" "$ASSET"; then
+          if ! gh release upload "$TAG" "$B_ASSET" "$M_ASSET"; then
             if [ "$CREATED" = "1" ]; then
               COUNT=$(gh release view "$TAG" --json assets --jq '.assets | length')
               if [ "$COUNT" = "0" ]; then

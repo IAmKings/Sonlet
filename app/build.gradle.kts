@@ -23,6 +23,10 @@ val hasReleaseSigning = releaseStoreFile?.exists() == true
 val sonletVersionName = providers.gradleProperty("sonletVersionName").orNull
 val sonletVersionCode = providers.gradleProperty("sonletVersionCode").orNull?.toInt()
 
+// 模型分发方式:bundled(模型打进 APK) / managed(模型由 ModelShelf 共享库下载)
+val modelDistribution = providers.gradleProperty("modelDistribution").getOrElse("bundled")
+val isBundledDistribution = modelDistribution == "bundled"
+
 android {
     namespace = "com.sonlet.app"
     compileSdk = 37
@@ -35,9 +39,18 @@ android {
         versionCode = sonletVersionCode ?: 110
         versionName = sonletVersionName ?: "0.1.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 变体代号供 ModelLocator 选择模型来源(见 asr/model/ModelLocator.kt)
+        buildConfigField("String", "MODEL_DISTRIBUTION", "\"$modelDistribution\"")
         // PRD D-04:首发仅 arm64-v8a
         ndk {
             abiFilters += "arm64-v8a"
+        }
+    }
+
+    sourceSets.getByName("main") {
+        // managed 变体不带 239 MB 模型,首次启动由 ModelShelf 下载到共享目录
+        if (isBundledDistribution) {
+            assets.srcDir("src/bundled/assets")
         }
     }
 
@@ -54,6 +67,10 @@ android {
                 keyPassword = keystoreProperties.getProperty("keyPassword")
             }
         }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -103,6 +120,9 @@ kotlin {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation("com.github.IAmKings.ReleaseKite:releasekite:v0.1.0")
+    // ModelShelf 共享模型库(二进制入库,校验见 scripts/verify_shelf_libs.sh)
+    implementation(files("libs/modelshelf-sdk-0.1.0-beta.9.aar"))
+    implementation(files("libs/modelshelf-core-0.1.0-beta.9.jar"))
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

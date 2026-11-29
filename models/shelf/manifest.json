@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "modelId": "sensevoice-int8",
+  "compatVersion": 1,
+  "entry": "model.int8.onnx",
+  "totalBytes": 239233841,
+  "files": [
+    {
+      "path": "model.int8.onnx",
+      "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51",
+      "size": 239233841
+    }
+  ],
+  "engine": {
+    "name": "sherpa-onnx",
+    "version": "1.13.0",
+    "requiredAbis": [
+      "arm64-v8a"
+    ]
+  }
+}

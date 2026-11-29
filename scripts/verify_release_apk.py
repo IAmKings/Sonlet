@@ -38,6 +38,7 @@ LICENSE_ASSETS = (
     "sherpa-onnx-LICENSE",
     "silero-vad-LICENSE",
     "sonlet-LICENSE",
+    "modelshelf-LICENSE",
 )
 
 
@@ -94,7 +95,19 @@ def verify_native_alignment(stream, name):
         raise ValueError(f"原生库缺少 LOAD 段：{name}")
 
 
-def verify_apk(apk, sdk, tag, code):
+BUNDLED_MIN_BYTES = 200 * 1024 * 1024
+MANAGED_MAX_BYTES = 60 * 1024 * 1024
+
+
+def check_variant_size(variant: str, size: int) -> None:
+    """两个变体的体积红线:打包漏模型、或 managed 里混进模型,都在这里拦住。"""
+    if variant == "bundled" and size < BUNDLED_MIN_BYTES:
+        raise ValueError(f"bundled 包过小({size} 字节),疑似未打包模型")
+    if variant == "managed" and size >= MANAGED_MAX_BYTES:
+        raise ValueError(f"managed 包过大({size} 字节),疑似仍带模型")
+
+
+def verify_apk(apk, sdk, tag, code, variant="bundled"):
     certificate = sdk_output(sdk, "apksigner", "verify", "--print-certs", apk)
     signers = set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]+)", certificate))
     if signers != {PUBLISHED_SIGNER}:
@@ -120,11 +133,19 @@ def verify_apk(apk, sdk, tag, code):
 
     manifest = json.loads((ROOT / "models/manifest.json").read_text(encoding="utf-8"))
     vad = manifest["vad_model"]
-    assets = {
-        "assets/" + manifest["model_file"]: manifest["sha256_model"],
-        "assets/" + manifest["tokens_file"]: manifest["sha256_tokens"],
-        "assets/" + vad["file"]: vad["sha256"],
-    }
+    assets = {"assets/" + vad["file"]: vad["sha256"]}
+    if variant == "bundled":
+        # managed 变体的模型由共享库下载,包里不应出现这两个文件
+        assets["assets/" + manifest["model_file"]] = manifest["sha256_model"]
+        assets["assets/" + manifest["tokens_file"]] = manifest["sha256_tokens"]
+    else:
+        with ZipFile(apk) as package:
+            forbidden = [
+                name for name in package.namelist()
+                if name.endswith("sensevoice/model.int8.onnx") or name.endswith("sensevoice/tokens.txt")
+            ]
+        if forbidden:
+            raise ValueError(f"managed 包不应包含模型资产: {forbidden}")
     native_dir = ROOT / "app/src/main/jniLibs/arm64-v8a"
     for name in NATIVE_LIBRARIES:
         with (native_dir / name).open("rb") as stream:
@@ -144,8 +165,9 @@ def verify_apk(apk, sdk, tag, code):
             with package.open(name) as stream:
                 if stream_sha256(stream) != expected:
                     raise ValueError(f"APK 校验失败：{name}")
+    check_variant_size(variant, apk.stat().st_size)
     with apk.open("rb") as stream:
-        print(f"候选包 {tag} (versionCode {code}) SHA-256 {stream_sha256(stream)}")
+        print(f"候选包 {tag} ({variant}, versionCode {code}) SHA-256 {stream_sha256(stream)}")
 
 
 def main():
@@ -158,6 +180,12 @@ def main():
         type=int,
         default=0,
         help="已公开的最大 versionCode；新版本必须大于它，历史包复核时传 0",
+    )
+    parser.add_argument(
+        "--variant",
+        choices=("bundled", "managed"),
+        default="bundled",
+        help="bundled 必须有模型资产;managed 必须没有",
     )
     parser.add_argument(
         "--list-published",
@@ -177,7 +205,7 @@ def main():
         elif args.build_tools is None:
             parser.error("校验 APK 时须提供 --build-tools")
         else:
-            verify_apk(args.apk, args.build_tools, args.tag, code)
+            verify_apk(args.apk, args.build_tools, args.tag, code, args.variant)
     except (ValueError, KeyError, OSError, struct.error, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
 

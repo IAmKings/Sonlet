@@ -10,6 +10,9 @@ import com.sonlet.app.asr.api.AsrEngine
 import com.sonlet.app.asr.api.AsrEngineException
 import com.sonlet.app.asr.api.AsrErrorCode
 import com.sonlet.app.asr.api.AsrResult
+import com.sonlet.app.asr.model.ModelLocation
+import com.sonlet.app.asr.model.ModelLocationResult
+import com.sonlet.app.asr.model.ModelLocator
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +34,7 @@ import kotlinx.coroutines.withContext
  */
 class SherpaSenseVoiceEngine(
     private val assets: AssetManager,
+    private val locator: ModelLocator,
     private val numThreads: Int = DEFAULT_NUM_THREADS,
 ) : AsrEngine {
 
@@ -54,9 +58,23 @@ class SherpaSenseVoiceEngine(
                 throw AsrEngineException(AsrErrorCode.ENGINE_RELEASED, "engine already released")
             }
             if (recognizer != null) return
-            val config = buildConfig(numThreads)
+            val location = when (val result = locator.locate()) {
+                is ModelLocationResult.Ready -> result.location
+                ModelLocationResult.NeedsDownload -> throw AsrEngineException(
+                    AsrErrorCode.MODEL_NOT_FOUND,
+                    "model package not installed",
+                )
+                is ModelLocationResult.Failed -> throw AsrEngineException(
+                    AsrErrorCode.MODEL_NOT_FOUND,
+                    result.reason,
+                )
+            }
+            val config = buildConfig(location, numThreads)
             val loaded = withContext(Dispatchers.Default) {
-                runCatching { OfflineRecognizer(assets, config) }
+                runCatching {
+                    // bundled 走 assets;managed 传 null 让 JNI 按文件路径加载
+                    OfflineRecognizer(if (location is ModelLocation.Bundled) assets else null, config)
+                }
                     .onFailure { cause ->
                         Log.e(TAG, "model load failed", cause)
                     }
@@ -133,14 +151,21 @@ class SherpaSenseVoiceEngine(
         )
     }
 
-    private fun buildConfig(numThreads: Int): OfflineRecognizerConfig = OfflineRecognizerConfig(
+    private fun buildConfig(location: ModelLocation, numThreads: Int): OfflineRecognizerConfig =
+        OfflineRecognizerConfig(
         modelConfig = OfflineModelConfig(
             senseVoice = OfflineSenseVoiceModelConfig(
-                model = ModelRepository.MODEL_ASSET,
+                model = when (location) {
+                    is ModelLocation.Bundled -> location.modelAsset
+                    is ModelLocation.OnDisk -> location.modelPath
+                },
                 language = "auto",
                 useInverseTextNormalization = true,
             ),
-            tokens = ModelRepository.TOKENS_ASSET,
+            tokens = when (location) {
+                is ModelLocation.Bundled -> location.tokensAsset
+                is ModelLocation.OnDisk -> location.tokensPath
+            },
             numThreads = numThreads,
             provider = "cpu",
         ),
@@ -154,5 +179,6 @@ class SherpaSenseVoiceEngine(
 
 /** 工厂:按 PRD §7.2 的 asr/sherpa 装配点;替换引擎时仅改动此处(PRD US-009) */
 object SherpaEngineFactory {
-    fun create(assets: AssetManager): AsrEngine = SherpaSenseVoiceEngine(assets)
+    fun create(assets: AssetManager, locator: ModelLocator): AsrEngine =
+        SherpaSenseVoiceEngine(assets, locator)
 }

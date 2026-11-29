@@ -5,10 +5,15 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonlet.app.BuildConfig
 import com.sonlet.app.asr.api.AsrEngine
 import com.sonlet.app.asr.sherpa.ModelInstallStatus
 import com.sonlet.app.asr.sherpa.ModelRepository
 import com.sonlet.app.asr.sherpa.SharedPreferencesModelVerificationCache
+import com.sonlet.app.asr.model.AssetModelLocator
+import com.sonlet.app.asr.model.ModelLocationResult
+import com.sonlet.app.asr.model.ModelLocator
+import com.sonlet.app.asr.model.ShelfModelLocator
 import com.sonlet.app.asr.sherpa.SherpaEngineFactory
 import com.sonlet.app.audio.capture.CaptureOptions
 import com.sonlet.app.audio.capture.PcmAudioRecorder
@@ -52,7 +57,16 @@ class DictationViewModel @JvmOverloads constructor(
         verificationCache = SharedPreferencesModelVerificationCache(application),
         verificationKey = ModelRepository.verificationKeyFor(application),
     )
-    private val engine: AsrEngine = SherpaEngineFactory.create(application.assets)
+    private val modelLocator: ModelLocator =
+        if (BuildConfig.MODEL_DISTRIBUTION == "managed") {
+            ShelfModelLocator(application)
+        } else {
+            AssetModelLocator()
+        }
+    private val engine: AsrEngine = SherpaEngineFactory.create(application.assets, modelLocator)
+
+    private val _modelInstall = MutableStateFlow<ModelInstallState>(ModelInstallState.Idle)
+    val modelInstall: StateFlow<ModelInstallState> = _modelInstall.asStateFlow()
     private val capture = PcmAudioRecorder(application)
     private val segmenter = SileroVoiceSegmenter(application.assets)
 
@@ -178,6 +192,31 @@ class DictationViewModel @JvmOverloads constructor(
     fun cancelDictation() = controller.dispatch(DictationCommand.Cancel)
 
     fun retryModel() = controller.dispatch(DictationCommand.RetryModel)
+
+    /** managed 变体:用户点了「下载模型」,把模型拉进共享库再重试装载 */
+    fun installModel() {
+        val locator = modelLocator as? ShelfModelLocator ?: return
+        if (_modelInstall.value is ModelInstallState.Downloading) return
+        viewModelScope.launch {
+            _modelInstall.value = ModelInstallState.Downloading(0f)
+            val result = runCatching {
+                locator.ensureModel { percent ->
+                    _modelInstall.value = ModelInstallState.Downloading(percent)
+                }
+            }.getOrElse { ModelLocationResult.Failed(it.message ?: "download failed") }
+            when (result) {
+                is ModelLocationResult.Ready -> {
+                    _modelInstall.value = ModelInstallState.Idle
+                    controller.dispatch(DictationCommand.RetryModel)
+                }
+                is ModelLocationResult.Failed -> {
+                    _modelInstall.value = ModelInstallState.Failed(result.reason)
+                }
+                ModelLocationResult.NeedsDownload ->
+                    _modelInstall.value = ModelInstallState.Failed("download paused")
+            }
+        }
+    }
 
     fun dismissError() = controller.dispatch(DictationCommand.DismissError)
 
