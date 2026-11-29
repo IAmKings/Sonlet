@@ -52,7 +52,7 @@ jobs:
         run: sed -i '/^org\.gradle\.java\.home=/d' gradle.properties
 
       - name: Python 脚本测试
-        run: python3 -m pytest -q tests/
+        run: python3 -m unittest discover -s tests
 
       - name: 单元测试
         run: |
