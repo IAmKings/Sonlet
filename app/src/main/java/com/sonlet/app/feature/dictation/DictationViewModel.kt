@@ -5,10 +5,14 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonlet.app.BuildConfig
 import com.sonlet.app.asr.api.AsrEngine
 import com.sonlet.app.asr.sherpa.ModelInstallStatus
 import com.sonlet.app.asr.sherpa.ModelRepository
 import com.sonlet.app.asr.sherpa.SharedPreferencesModelVerificationCache
+import com.sonlet.app.asr.model.AssetModelLocator
+import com.sonlet.app.asr.model.ModelLocator
+import com.sonlet.app.asr.model.ShelfModelLocator
 import com.sonlet.app.asr.sherpa.SherpaEngineFactory
 import com.sonlet.app.audio.capture.CaptureOptions
 import com.sonlet.app.audio.capture.PcmAudioRecorder
@@ -52,7 +56,13 @@ class DictationViewModel @JvmOverloads constructor(
         verificationCache = SharedPreferencesModelVerificationCache(application),
         verificationKey = ModelRepository.verificationKeyFor(application),
     )
-    private val engine: AsrEngine = SherpaEngineFactory.create(application.assets)
+    private val modelLocator: ModelLocator =
+        if (BuildConfig.MODEL_DISTRIBUTION == "managed") {
+            ShelfModelLocator()
+        } else {
+            AssetModelLocator()
+        }
+    private val engine: AsrEngine = SherpaEngineFactory.create(application.assets, modelLocator)
     private val capture = PcmAudioRecorder(application)
     private val segmenter = SileroVoiceSegmenter(application.assets)
 
