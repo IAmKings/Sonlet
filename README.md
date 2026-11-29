@@ -166,6 +166,8 @@ dictation/core  交付（通道携带 sessionId + resultId）
 
 ## 文档
 
+- [0.1.11 内测说明](docs/beta_test_guide.md)
+
 **产品与设计**：[设计系统与交互规范](DESIGN.md) · [产品需求与技术方案](docs/Hex_Android_Offline_ASR_PRD_v1.0.md) · [真人验收指南](docs/acceptance_guide.md)
 
 **质量与验收**：[准确率评测](docs/benchmarks/asr_accuracy_2026-11-22.md) · [真机矩阵](docs/device_matrix.md) · [发布门检查清单](docs/release_checklist.md) · [质量整改计划](docs/quality_remediation_plan.md)
