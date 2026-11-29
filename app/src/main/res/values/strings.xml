@@ -85,4 +85,8 @@
     <string name="action_check_update">检查更新</string>
     <string name="btn_install_model">下载模型</string>
     <string name="btn_install_model_progress">正在下载 %1$d%%</string>
+    <string name="btn_install_model_retry">重试下载</string>
+    <string name="model_install_failed">模型下载未完成：%1$s</string>
+    <string name="update_up_to_date">已是最新版本</string>
+    <string name="update_check_failed">检查更新失败，请检查网络</string>
 </resources>

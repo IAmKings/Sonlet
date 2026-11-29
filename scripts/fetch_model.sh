@@ -7,6 +7,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CACHE_DIR="${REPO_ROOT}/.cache/downloads"
 MODEL_DIR="${REPO_ROOT}/app/src/bundled/assets/sensevoice"
+# tokens.txt 两个变体都要用(managed 不含模型权重),单独放 main assets
+TOKENS_DIR="${REPO_ROOT}/app/src/main/assets/sensevoice"
 TEST_WAV_DIR="${REPO_ROOT}/app/src/androidTest/assets/test_wavs"
 
 ARCHIVE_NAME="sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2"
@@ -22,7 +24,7 @@ VAD_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${VA
 # 与仓库中 app/src/main/assets/vad/silero_vad.onnx 一致(该文件随库提交,设备测试即用它)
 VAD_SHA256="a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
 
-mkdir -p "${CACHE_DIR}" "${MODEL_DIR}" "${TEST_WAV_DIR}"
+mkdir -p "${CACHE_DIR}" "${MODEL_DIR}" "${TOKENS_DIR}" "${TEST_WAV_DIR}"
 ARCHIVE_PATH="${CACHE_DIR}/${ARCHIVE_NAME}"
 
 # 校验工具:Linux 用 sha256sum,macOS 用 shasum,两者都没有时退回 openssl
@@ -67,9 +69,9 @@ fi
 
 echo "提取模型文件…"
 extract_file "model.int8.onnx" "${MODEL_DIR}/model.int8.onnx"
-extract_file "tokens.txt" "${MODEL_DIR}/tokens.txt"
+extract_file "tokens.txt" "${TOKENS_DIR}/tokens.txt"
 verify_sha256 "${MODEL_DIR}/model.int8.onnx" "${MODEL_SHA256}"
-verify_sha256 "${MODEL_DIR}/tokens.txt" "${TOKENS_SHA256}"
+verify_sha256 "${TOKENS_DIR}/tokens.txt" "${TOKENS_SHA256}"
 
 echo "提取固定测试样本(zh/en)…"
 extract_file "test_wavs/zh.wav" "${TEST_WAV_DIR}/zh.wav"
@@ -87,4 +89,4 @@ else
 fi
 
 echo "完成。模型已就绪:"
-ls -la "${MODEL_DIR}" "${TEST_WAV_DIR}"
+ls -la "${MODEL_DIR}" "${TOKENS_DIR}" "${TEST_WAV_DIR}"

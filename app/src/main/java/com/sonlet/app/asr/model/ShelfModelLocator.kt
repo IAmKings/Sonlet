@@ -25,17 +25,46 @@ class ShelfModelLocator(
 
     override suspend fun locate(): ModelLocationResult {
         val library = openLibrary() ?: return ModelLocationResult.NeedsDownload
-        val tokens = ensureTokensFile() ?: return ModelLocationResult.Failed("tokens 拷贝失败")
+        val tokens = ensureTokensFile()
+        if (tokens == null) {
+            runCatching { library.close() }
+            return ModelLocationResult.Failed("tokens 拷贝失败")
+        }
         return try {
             val handle = library.openModel(ShelfModelCatalog.ref)
-            val path = "/proc/self/fd/${handle.fileDescriptor}"
+            // 打开 /proc/self/fd/N 会复制同一份打开描述(共享文件偏移);
+            // 库里若已顺序读过文件,偏移不在 0,native 会当成坏模型
+            runCatching {
+                android.system.Os.lseek(handle.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
+            }
+            val duplicated = android.os.ParcelFileDescriptor.dup(handle.fileDescriptor)
+            val path = "/proc/self/fd/${duplicated.fd}"
             Log.i(TAG, "model opened via $path entry=${handle.entry} size=${handle.sizeBytes}")
-            ModelLocationResult.Ready(ModelLocation.OnDisk(path, tokens.absolutePath, handle))
+            // 库里一旦关掉,fd 随之失效;把"库 + 模型句柄"一起交给引擎,由它在替换/释放时关闭
+            ModelLocationResult.Ready(
+                ModelLocation.OnDisk(
+                    path,
+                    tokens.absolutePath,
+                    ModelSession(library, handle, duplicated),
+                ),
+            )
         } catch (error: Exception) {
             Log.w(TAG, "openModel failed", error)
+            runCatching { library.close() }
             ModelLocationResult.NeedsDownload
-        } finally {
-            library.close()
+        }
+    }
+
+    /** 让 fd 与库的生命周期一致:先关模型句柄,再关库 */
+    private class ModelSession(
+        private val library: com.modelshelf.sdk.ModelLibrary,
+        private val handle: com.modelshelf.core.ModelHandle,
+        private val duplicated: android.os.ParcelFileDescriptor,
+    ) : AutoCloseable {
+        override fun close() {
+            runCatching { duplicated.close() }
+            runCatching { handle.close() }
+            runCatching { library.close() }
         }
     }
 
@@ -109,6 +138,7 @@ class ShelfModelLocator(
         context.assets.open(AssetModelLocator.TOKENS_ASSET).use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         }
+        Log.i(TAG, "tokens ready ${target.length()} bytes at ${target.absolutePath}")
         target
     }.onFailure { Log.w(TAG, "tokens copy failed", it) }.getOrNull()
 

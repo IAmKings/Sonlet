@@ -76,4 +76,8 @@
     <string name="action_check_update">Check for updates</string>
     <string name="btn_install_model">Download model</string>
     <string name="btn_install_model_progress">Downloading %1$d%%</string>
+    <string name="btn_install_model_retry">Retry download</string>
+    <string name="model_install_failed">Model download incomplete: %1$s</string>
+    <string name="update_up_to_date">You are up to date</string>
+    <string name="update_check_failed">Update check failed. Check your network.</string>
 </resources>

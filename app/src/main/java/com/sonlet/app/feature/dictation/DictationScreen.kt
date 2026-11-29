@@ -631,19 +631,32 @@ internal fun ActionRow(
                     )
                 } else if (state.errorCode == DictationErrorCode.MODEL_NOT_FOUND) {
                     val downloading = installState as? ModelInstallState.Downloading
-                    PrimaryButton(
-                        text = when {
-                            downloading != null -> stringResource(
-                                R.string.btn_install_model_progress,
-                                (downloading.progress * 100).toInt(),
+                    val failed = installState as? ModelInstallState.Failed
+                    Column(modifier = Modifier.weight(1f)) {
+                        PrimaryButton(
+                            text = when {
+                                downloading != null -> stringResource(
+                                    R.string.btn_install_model_progress,
+                                    (downloading.progress * 100).toInt(),
+                                )
+                                failed != null -> stringResource(R.string.btn_install_model_retry)
+                                else -> stringResource(R.string.btn_install_model)
+                            },
+                            icon = null,
+                            enabled = downloading == null,
+                            onClick = onInstallModel,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        // 失败必须可见:否则按钮回到初始态,用户会以为点击没反应
+                        if (failed != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.model_install_failed, failed.reason),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
                             )
-                            else -> stringResource(R.string.btn_install_model)
-                        },
-                        icon = null,
-                        enabled = downloading == null,
-                        onClick = onInstallModel,
-                        modifier = Modifier.weight(1f),
-                    )
+                        }
+                    }
                 } else if (state.errorCode.isModelError() || state.errorCode.canRetrySession()) {
                     PrimaryButton(
                         text = stringResource(R.string.btn_retry),
