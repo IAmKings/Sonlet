@@ -8,6 +8,10 @@ import com.modelshelf.core.TransferPolicy
 import com.modelshelf.sdk.LibraryOpen
 import com.modelshelf.sdk.ModelLibrarySdk
 import java.io.File
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * 共享库分发:模型由 ModelShelf 下载到用户授权的共享目录,读的时候拿 fd,
@@ -41,28 +45,44 @@ class ShelfModelLocator(
             return ModelLocationResult.Failed("模型包尚未发布")
         }
         val library = openLibrary() ?: return ModelLocationResult.NeedsDownload
+        onProgress(0f)
         return try {
-            val result = library.ensure(
-                ShelfModelCatalog.ref,
-                com.modelshelf.core.ModelSource(
-                    ShelfModelCatalog.MANIFEST_URL,
-                    ShelfModelCatalog.PACKAGE_DIGEST,
-                ),
-                TransferPolicy(allowMeteredNetwork = false),
-            )
-            when (result) {
-                is EnsureResult.Ready -> {
-                    onProgress(1f)
-                    Log.i(TAG, "model ready bytes=${result.bytes} network=${result.networkBytes}")
-                    locate()
+            coroutineScope {
+                // ensure() 只在结束时返回,进度靠轮询 library.progresses();
+                // 不轮询的话 239 MB 下载期间界面会一直停在 0%。
+                val monitor = launch {
+                    while (isActive) {
+                        library.progresses()
+                            .firstOrNull { it.ref == ShelfModelCatalog.ref }
+                            ?.let { onProgress(it.fraction) }
+                        delay(PROGRESS_POLL_MS)
+                    }
                 }
-                is EnsureResult.Paused -> {
-                    onProgress(0.5f)
-                    ModelLocationResult.NeedsDownload
-                }
-                is EnsureResult.Failed -> {
-                    Log.w(TAG, "ensure failed code=${result.error.code}")
-                    ModelLocationResult.Failed(result.error.code.name)
+                try {
+                    val result = library.ensure(
+                        ShelfModelCatalog.ref,
+                        com.modelshelf.core.ModelSource(
+                            ShelfModelCatalog.MANIFEST_URL,
+                            ShelfModelCatalog.PACKAGE_DIGEST,
+                        ),
+                        TransferPolicy(allowMeteredNetwork = false),
+                    )
+                    when (result) {
+                        is EnsureResult.Ready -> {
+                            onProgress(1f)
+                            Log.i(TAG, "model ready bytes=${result.bytes} network=${result.networkBytes}")
+                            locate()
+                        }
+                        is EnsureResult.Paused -> {
+                            ModelLocationResult.NeedsDownload
+                        }
+                        is EnsureResult.Failed -> {
+                            Log.w(TAG, "ensure failed code=${result.error.code}")
+                            ModelLocationResult.Failed(result.error.code.name)
+                        }
+                    }
+                } finally {
+                    monitor.cancel()
                 }
             }
         } finally {
@@ -96,3 +116,5 @@ class ShelfModelLocator(
         const val TAG = "SonletShelf"
     }
 }
+
+private const val PROGRESS_POLL_MS = 500L
