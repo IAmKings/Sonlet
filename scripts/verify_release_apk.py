@@ -38,6 +38,7 @@ LICENSE_ASSETS = (
     "sherpa-onnx-LICENSE",
     "silero-vad-LICENSE",
     "sonlet-LICENSE",
+    "modelshelf-LICENSE",
 )
 
 
