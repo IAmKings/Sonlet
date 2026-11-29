@@ -96,11 +96,13 @@ scripts/fetch_model.sh
 `packageDigest` 是 `files[]` 按路径排序后规范化 JSON 的 SHA-256（与 ModelShelf `PackageContentId` 一致），必须与 `ShelfModelCatalog.PACKAGE_DIGEST` 同步，否则库里旧包会被当成新包。
 
 ```sh
-bash scripts/package_model.sh                 # 产出 dist/models/v1/*
-gh release upload models-v1 dist/models/v1/{manifest.json,tokens.txt} --clobber
+bash scripts/package_model.sh                        # 产出 dist/models/v1/*
+gh release upload models-v1 dist/models/v1/manifest.json --clobber
 ```
 
-权重与上游 `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17` 逐字节相同（SHA-256 一致）；等 ModelShelf 支持清单里的绝对 URL（[ModelShelf#3](https://github.com/IAmKings/ModelShelf/issues/3)）后，清单可直接指向 HuggingFace，GitHub Release 不再需要存权重。
+清单里的 `files[].url` 指向上游 HuggingFace（`csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`，与本仓校验过的权重逐字节相同），所以**我们只托管这一份 400 字节的清单**，不再重复上传 239 MB。`packageDigest` 只吃 `path/sha256/size`，加 `url` 不会改变指纹，已装好的设备不会因此重下。
+
+托管位置变了要同时改两处：`MANIFEST_URL`（指向清单）与清单里每个文件的 `url`。
 
 ## 发布
 

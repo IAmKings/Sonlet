@@ -33,11 +33,23 @@ def sha256_of(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
-# 包内两个文件:模型与词表。managed 变体不把任何模型资产放进 APK,词表也必须随包下发
+# 权重托管在上游 HuggingFace(与本地逐字节相同),清单里的 url 只做索引:
+# packageDigest 只吃 path/sha256/size,加 url 不会改变指纹,已装好的设备无需重下。
+UPSTREAM = "https://hf-mirror.com/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main"
 files = sorted(
     [
-        {"path": model_path.name, "sha256": sha256_of(model_path), "size": model_path.stat().st_size},
-        {"path": tokens_path.name, "sha256": sha256_of(tokens_path), "size": tokens_path.stat().st_size},
+        {
+            "path": model_path.name,
+            "sha256": sha256_of(model_path),
+            "size": model_path.stat().st_size,
+            "url": f"{UPSTREAM}/{model_path.name}",
+        },
+        {
+            "path": tokens_path.name,
+            "sha256": sha256_of(tokens_path),
+            "size": tokens_path.stat().st_size,
+            "url": f"{UPSTREAM}/{tokens_path.name}",
+        },
     ],
     key=lambda f: f["path"],
 )
@@ -51,13 +63,16 @@ canonical = '[' + ",".join(
 ) + ']'
 package_digest = hashlib.sha256(canonical.encode()).hexdigest()
 
+manifest_files = [
+    {"path": f["path"], "sha256": f["sha256"], "size": f["size"], "url": f["url"]} for f in files
+]
 manifest = {
     "schemaVersion": 1,
     "modelId": "sensevoice-int8",
     "compatVersion": 1,
-    "entry": name,
+    "entry": model_path.name,
     "totalBytes": size,
-    "files": files,
+    "files": manifest_files,
     "engine": {"name": "sherpa-onnx", "version": "1.13.0", "requiredAbis": ["arm64-v8a"]},
 }
 (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")

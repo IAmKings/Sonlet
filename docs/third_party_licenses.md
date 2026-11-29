@@ -40,4 +40,4 @@
 
 | 组件 | 版本 | 许可 | 状态 |
 |---|---|---|---|
-| ModelShelf SDK | 0.1.0-beta.9 | MIT | 已随包分发（`docs/licenses/modelshelf-LICENSE`） |
+| ModelShelf SDK | 0.1.0-beta.10 | MIT | 已随包分发（`docs/licenses/modelshelf-LICENSE`） |
