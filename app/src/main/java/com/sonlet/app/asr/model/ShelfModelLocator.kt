@@ -7,16 +7,13 @@ import com.modelshelf.core.StorageSelection
 import com.modelshelf.core.TransferPolicy
 import com.modelshelf.sdk.LibraryOpen
 import com.modelshelf.sdk.ModelLibrarySdk
-import java.io.File
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 /**
- * 共享库分发:模型由 ModelShelf 下载到用户授权的共享目录,读的时候拿 fd,
- * 不复制 239 MB。tokens.txt 只有 316 KB,随 APK 打包后首次启动拷到私有目录,
- * 避免为了第二个文件引入整包缓存。
+ * 共享库分发:模型由 ModelShelf 管理,读取时拿可直接交给原生加载器的路径,
+ * 不复制 239 MB。模型包内含 `model.int8.onnx` 与 `tokens.txt`,两个文件都从包里取,
+ * 客户端不再自己拷词表(早期版本曾因此导致 managed 包装完模型起不来)。
+ *
+ * `nativePath()` 由 SDK 保证从 0 偏移可读;在不可重开的存储上它会抛错而不是返回坏路径。
  */
 class ShelfModelLocator(
     private val context: Context,
@@ -25,46 +22,49 @@ class ShelfModelLocator(
 
     override suspend fun locate(): ModelLocationResult {
         val library = openLibrary() ?: return ModelLocationResult.NeedsDownload
-        val tokens = ensureTokensFile()
-        if (tokens == null) {
-            runCatching { library.close() }
-            return ModelLocationResult.Failed("tokens 拷贝失败")
-        }
         return try {
-            val handle = library.openModel(ShelfModelCatalog.ref)
-            // 打开 /proc/self/fd/N 会复制同一份打开描述(共享文件偏移);
-            // 库里若已顺序读过文件,偏移不在 0,native 会当成坏模型
-            runCatching {
-                android.system.Os.lseek(handle.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
-            }
-            val duplicated = android.os.ParcelFileDescriptor.dup(handle.fileDescriptor)
-            val path = "/proc/self/fd/${duplicated.fd}"
-            Log.i(TAG, "model opened via $path entry=${handle.entry} size=${handle.sizeBytes}")
-            // 库里一旦关掉,fd 随之失效;把"库 + 模型句柄"一起交给引擎,由它在替换/释放时关闭
+            val model = library.openModel(ShelfModelCatalog.ref)
+            val tokens = library.openFile(ShelfModelCatalog.ref, TOKENS_ENTRY)
+            val modelPath = model.nativePath()
+            val tokensPath = tokens.nativePath()
+            Log.i(
+                TAG,
+                "model ready path=$modelPath size=${model.sizeBytes} tokens=$tokensPath",
+            )
             ModelLocationResult.Ready(
                 ModelLocation.OnDisk(
-                    path,
-                    tokens.absolutePath,
-                    ModelSession(library, handle, duplicated),
+                    modelPath,
+                    tokensPath,
+                    ModelSession(library, model, tokens),
                 ),
             )
         } catch (error: Exception) {
-            Log.w(TAG, "openModel failed", error)
+            // 包里没有模型时 openModel 会抛库异常;先问状态,别把它报成"加载失败"
+            val state = runCatching { library.query(ShelfModelCatalog.ref) }.getOrNull()
+            Log.w(TAG, "open model failed state=$state", error)
             runCatching { library.close() }
-            ModelLocationResult.NeedsDownload
+            when (state) {
+                is com.modelshelf.core.PackageState.Missing,
+                is com.modelshelf.core.PackageState.Partial,
+                -> ModelLocationResult.NeedsDownload
+                else -> ModelLocationResult.Failed(error.message ?: "open failed")
+            }
         }
     }
 
-    /** 让 fd 与库的生命周期一致:先关模型句柄,再关库 */
+    /** 句柄存活期间路径才有效;先关文件句柄,再关库 */
     private class ModelSession(
-        private val library: com.modelshelf.sdk.ModelLibrary,
-        private val handle: com.modelshelf.core.ModelHandle,
-        private val duplicated: android.os.ParcelFileDescriptor,
+        private var library: com.modelshelf.sdk.ModelLibrary?,
+        private var model: com.modelshelf.core.ModelHandle?,
+        private var tokens: com.modelshelf.core.ModelHandle?,
     ) : AutoCloseable {
         override fun close() {
-            runCatching { duplicated.close() }
-            runCatching { handle.close() }
-            runCatching { library.close() }
+            runCatching { tokens?.close() }
+            runCatching { model?.close() }
+            runCatching { library?.close() }
+            tokens = null
+            model = null
+            library = null
         }
     }
 
@@ -76,44 +76,32 @@ class ShelfModelLocator(
         val library = openLibrary() ?: return ModelLocationResult.NeedsDownload
         onProgress(0f)
         return try {
-            coroutineScope {
-                // ensure() 只在结束时返回,进度靠轮询 library.progresses();
-                // 不轮询的话 239 MB 下载期间界面会一直停在 0%。
-                val monitor = launch {
-                    while (isActive) {
-                        library.progresses()
-                            .firstOrNull { it.ref == ShelfModelCatalog.ref }
-                            ?.let { onProgress(it.fraction) }
-                        delay(PROGRESS_POLL_MS)
-                    }
+            val result = library.ensure(
+                ShelfModelCatalog.ref,
+                com.modelshelf.core.ModelSource(
+                    ShelfModelCatalog.MANIFEST_URL,
+                    ShelfModelCatalog.PACKAGE_DIGEST,
+                ),
+                TransferPolicy(allowMeteredNetwork = false),
+                com.modelshelf.sdk.TransferControl(),
+                { progress -> onProgress(progress.fraction) },
+            )
+            when (result) {
+                is EnsureResult.Ready -> {
+                    onProgress(1f)
+                    Log.i(TAG, "model ready bytes=${result.bytes} network=${result.networkBytes}")
+                    locate()
                 }
-                try {
-                    val result = library.ensure(
-                        ShelfModelCatalog.ref,
-                        com.modelshelf.core.ModelSource(
-                            ShelfModelCatalog.MANIFEST_URL,
-                            ShelfModelCatalog.PACKAGE_DIGEST,
-                        ),
-                        TransferPolicy(allowMeteredNetwork = false),
-                    )
-                    when (result) {
-                        is EnsureResult.Ready -> {
-                            onProgress(1f)
-                            Log.i(TAG, "model ready bytes=${result.bytes} network=${result.networkBytes}")
-                            locate()
-                        }
-                        is EnsureResult.Paused -> {
-                            ModelLocationResult.NeedsDownload
-                        }
-                        is EnsureResult.Failed -> {
-                            Log.w(TAG, "ensure failed code=${result.error.code}")
-                            ModelLocationResult.Failed(result.error.code.name)
-                        }
-                    }
-                } finally {
-                    monitor.cancel()
+                is EnsureResult.Paused -> ModelLocationResult.NeedsDownload
+                is EnsureResult.Failed -> {
+                    Log.w(TAG, "ensure failed code=${result.error.code}")
+                    ModelLocationResult.Failed(result.error.code.name)
                 }
+                else -> ModelLocationResult.NeedsDownload
             }
+        } catch (error: Exception) {
+            Log.w(TAG, "ensure threw", error)
+            ModelLocationResult.Failed(error.message ?: "ensure failed")
         } finally {
             library.close()
         }
@@ -131,20 +119,8 @@ class ShelfModelLocator(
         }
     }
 
-    private fun ensureTokensFile(): File? = runCatching {
-        val target = File(context.filesDir, "sensevoice/tokens.txt")
-        if (target.length() > 0L) return@runCatching target
-        target.parentFile?.mkdirs()
-        context.assets.open(AssetModelLocator.TOKENS_ASSET).use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
-        }
-        Log.i(TAG, "tokens ready ${target.length()} bytes at ${target.absolutePath}")
-        target
-    }.onFailure { Log.w(TAG, "tokens copy failed", it) }.getOrNull()
-
     private companion object {
         const val TAG = "SonletShelf"
+        const val TOKENS_ENTRY = "tokens.txt"
     }
 }
-
-private const val PROGRESS_POLL_MS = 500L

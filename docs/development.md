@@ -59,7 +59,7 @@ app/src/main/java/com/sonlet/app/
 scripts/fetch_model.sh
 ```
 
-脚本固定下载 `sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`，校验 SHA-256 后解压 `model.int8.onnx` / `tokens.txt` 到 `app/src/main/assets/sensevoice/`，并放置 zh/en 固定样本到 androidTest assets。sherpa-onnx v2.0.1 的 Kotlin API 与 jniLibs 已随仓库提交，版本与哈希见 [third_party_versions.md](third_party_versions.md)。
+脚本固定下载 `sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`，校验 SHA-256 后把 `model.int8.onnx` 解到 `app/src/bundled/assets/sensevoice/`（只进 bundled 包）、把 `tokens.txt` 解到 `app/src/main/assets/sensevoice/`（两个变体都带），并放置 zh/en 固定样本到 androidTest assets。sherpa-onnx v2.0.1 的 Kotlin API 与 jniLibs 已随仓库提交，版本与哈希见 [third_party_versions.md](third_party_versions.md)。
 
 ## 构建、测试与运行
 
@@ -83,6 +83,26 @@ scripts/fetch_model.sh
 
 `bundled`（默认）把 228 MB 模型放在 `app/src/bundled/assets/sensevoice/`，由 `scripts/fetch_model.sh` 拉取；`managed` 不包含该目录，
 `BuildConfig.MODEL_DISTRIBUTION` 选择 `AssetModelLocator` 还是 `ShelfModelLocator`。`verify_release_apk.py --variant` 校验两个变体的体积与资产。
+
+### 模型包内容（managed）
+
+共享库里的模型包由 `scripts/package_model.sh` 生成，清单在 [models/shelf/manifest.json](../models/shelf/manifest.json)：
+
+| 文件 | 大小 | 用途 |
+|---|---|---|
+| `model.int8.onnx` | 239,233,841 | SenseVoice INT8 权重，`entry` |
+| `tokens.txt` | 315,894 | 词表（早期只放在 APK 里，导致 managed 包装完模型起不来） |
+
+`packageDigest` 是 `files[]` 按路径排序后规范化 JSON 的 SHA-256（与 ModelShelf `PackageContentId` 一致），必须与 `ShelfModelCatalog.PACKAGE_DIGEST` 同步，否则库里旧包会被当成新包。
+
+```sh
+bash scripts/package_model.sh                        # 产出 dist/models/v1/*
+gh release upload models-v1 dist/models/v1/manifest.json --clobber
+```
+
+清单里的 `files[].url` 指向上游 HuggingFace（`csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`，与本仓校验过的权重逐字节相同），所以**我们只托管这一份 400 字节的清单**，不再重复上传 239 MB。`packageDigest` 只吃 `path/sha256/size`，加 `url` 不会改变指纹，已装好的设备不会因此重下。
+
+托管位置变了要同时改两处：`MANIFEST_URL`（指向清单）与清单里每个文件的 `url`。
 
 ## 发布
 
