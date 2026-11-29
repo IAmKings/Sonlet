@@ -1,6 +1,7 @@
 package com.sonlet.app
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -21,6 +24,7 @@ import com.sonlet.app.feature.dictation.DictationScreen
 import com.sonlet.app.feature.dictation.DictationViewModel
 import com.sonlet.app.ui.theme.SonletTheme
 import io.github.releasekite.ReleaseKite
+import io.github.releasekite.core.UpdatePhase
 
 /**
  * 应用入口:承载 DictationEditorScreen(PRD §5.1)。
@@ -67,6 +71,10 @@ class MainActivity : ComponentActivity() {
 private fun UpdateHost() {
     val manager = remember { ReleaseKite.manager }
     val state by manager.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // 资源值在组合期取,避免 LocalContext 拿到的 Configuration 过期
+    val upToDateMessage = stringResource(R.string.update_up_to_date)
+    val checkFailedMessage = stringResource(R.string.update_check_failed)
 
     // 记录状态迁移，失败原因只留在本机日志，便于用户反馈时定位
     LaunchedEffect(state) {
@@ -79,6 +87,13 @@ private fun UpdateHost() {
                 if (failure != null) append(" failure=").append(failure)
             },
         )
+        // 检查完成的两端也要给反馈:否则用户点了「检查更新」看不到任何变化
+        val message = when {
+            phase is UpdatePhase.UpToDate -> upToDateMessage
+            phase is UpdatePhase.CheckFailed -> checkFailedMessage
+            else -> null
+        }
+        if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
     LaunchedEffect(manager) { manager.onAppEntered() }

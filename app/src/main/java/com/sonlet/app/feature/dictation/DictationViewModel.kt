@@ -11,6 +11,7 @@ import com.sonlet.app.asr.sherpa.ModelInstallStatus
 import com.sonlet.app.asr.sherpa.ModelRepository
 import com.sonlet.app.asr.sherpa.SharedPreferencesModelVerificationCache
 import com.sonlet.app.asr.model.AssetModelLocator
+import com.sonlet.app.asr.model.ModelLocation
 import com.sonlet.app.asr.model.ModelLocationResult
 import com.sonlet.app.asr.model.ModelLocator
 import com.sonlet.app.asr.model.ShelfModelLocator
@@ -224,8 +225,23 @@ class DictationViewModel @JvmOverloads constructor(
 
     fun onAudioRouteInterrupted() = controller.dispatch(DictationCommand.AudioRouteInterrupted)
 
-    private suspend fun verifyModel(): ModelVerificationResult =
-        when (val status = repository.verify()) {
+    private suspend fun verifyModel(): ModelVerificationResult {
+        // managed 分发下模型不在 assets 里,查资产会永远判"未安装";
+        // 用 locator 回答"现在能不能装载"
+        if (modelLocator is ShelfModelLocator) {
+            return when (val checked = modelLocator.locate()) {
+                // 校验只是问"能不能装";真正的句柄由引擎持有,这里必须立刻还回去
+                is ModelLocationResult.Ready -> {
+                    (checked.location as? ModelLocation.OnDisk)?.handle?.let { runCatching { it.close() } }
+                    ModelVerificationResult.Ok
+                }
+                ModelLocationResult.NeedsDownload ->
+                    ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
+                is ModelLocationResult.Failed ->
+                    ModelVerificationResult.Failed(DictationErrorCode.MODEL_LOAD_FAILED)
+            }
+        }
+        return when (val status = repository.verify()) {
             is ModelInstallStatus.Ready -> ModelVerificationResult.Ok
             is ModelInstallStatus.NotInstalled ->
                 ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
@@ -235,6 +251,7 @@ class DictationViewModel @JvmOverloads constructor(
                 ModelVerificationResult.Failed(DictationErrorCode.MODEL_LOAD_FAILED)
             is ModelInstallStatus.Verifying -> ModelVerificationResult.Ok // 不会出现于 verify() 返回
         }
+    }
 
     /**
      * 销毁期资源收敛作用域:onCleared 时 viewModelScope 已被取消,

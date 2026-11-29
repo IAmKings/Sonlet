@@ -49,6 +49,9 @@ class SherpaSenseVoiceEngine(
     @Volatile
     private var released = false
 
+    /** managed 分发时模型 fd 的生命周期:识别器装载成功后由这里持有,释放时关闭 */
+    private var modelHandle: AutoCloseable? = null
+
     override val isReady: Boolean
         get() = !released && recognizer != null
 
@@ -84,6 +87,9 @@ class SherpaSenseVoiceEngine(
                 AsrErrorCode.MODEL_LOAD_FAILED,
                 "native OfflineRecognizer creation returned null",
             )
+            val keepOpen = (location as? ModelLocation.OnDisk)?.handle
+            runCatching { modelHandle?.close() }
+            modelHandle = keepOpen
             Log.i(TAG, "asr_model_load success threads=$numThreads")
         }
     }
@@ -135,6 +141,8 @@ class SherpaSenseVoiceEngine(
             lifecycleMutex.withLock { released = true }
             decodeMutex.withLock {
                 recognizer?.release()
+                runCatching { modelHandle?.close() }
+                modelHandle = null
                 recognizer = null
                 Log.i(TAG, "asr_engine_released")
             }
