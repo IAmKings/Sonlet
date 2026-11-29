@@ -24,6 +24,11 @@ AndroidX Graphics Path 1.0.1 (native library packaged by AndroidX)
 License: Apache License 2.0
 Source: https://android.googlesource.com/platform/frameworks/support/+/androidx-main/graphics/graphics-path/
 
+ModelShelf SDK v0.1.0-beta.9 (com.github.IAmKings.ReleaseKite 之外的模型共享库)
+License: 上游仓库未提供许可证文件（查询 2026-11-29 时 GitHub license 为 null）
+Status: PENDING —— 对外分发前需上游补充许可证，或由法务确认内部使用范围
+Source: https://github.com/IAmKings/ModelShelf
+
 Sonlet application code
 License: MIT License
 License text: sonlet-LICENSE

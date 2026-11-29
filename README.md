@@ -134,13 +134,19 @@ dictation/core  交付（通道携带 sessionId + resultId）
 
 ## 安装
 
-从 [Releases](https://github.com/IAmKings/Sonlet/releases/latest) 下载最新的 `Sonlet-<版本>-arm64-v8a.apk`：
+从 [Releases](https://github.com/IAmKings/Sonlet/releases) 下载，按需选一个：
 
-- Android 8.0（API 26）及以上，**arm64-v8a**（当前不包含其他 ABI）
-- 首次启动做一次模型校验，随后直接进入待录状态
-- 升级沿用同一签名证书，覆盖安装即可，草稿与设置保留
+| 包 | 体积 | 首次启动 | 适合谁 |
+|---|---|---|---|
+| `Sonlet-<版本>-bundled-arm64-v8a.apk` | 约 258 MB | 立即可用，不需要网络 | 只想装一次、之后完全离线 |
+| `Sonlet-<版本>-managed-arm64-v8a.apk` | 约 33 MB | 需要下载一次模型（约 228 MB） | 存储紧张，或已在用基于 ModelShelf 的其他应用 |
 
-首次运行需要授予麦克风权限；拒绝后会停在权限说明页，可从系统设置重新授权。
+两个包功能完全相同，模型来自同一份 SenseVoice INT8。managed 包通过
+[ModelShelf](https://github.com/IAmKings/ModelShelf) 把模型存到共享库：如果你机器上还有别的应用用同一套模型，第二次不用重复占空间。
+
+> managed 首次启动会提示「下载模型」，点一下即可；下载走 Wi-Fi，进度在界面上。之后两个包的行为完全一致，都不需要联网。
+
+安装要求：Android 8.0（API 26）以上、arm64 设备。
 
 ## 应用内更新
 

@@ -51,6 +51,9 @@ jobs:
       - name: 使用 runner 的 JDK
         run: sed -i '/^org\.gradle\.java\.home=/d' gradle.properties
 
+      - name: Python 脚本测试
+        run: python3 -m pytest -q tests/
+
       - name: 单元测试
         run: |
           ./gradlew testDebugUnitTest lintDebug lintRelease --stacktrace

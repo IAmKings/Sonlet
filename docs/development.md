@@ -73,6 +73,17 @@ scripts/fetch_model.sh
 
 跑单测前若想省时间，可只跑某个类：`./gradlew testDebugUnitTest --tests '*TextInsertionPolicyTest'`。
 
+### 两种分发方式
+
+模型默认打进 APK。要构建不带模型的版本（模型改为运行时从共享库下载）：
+
+```bash
+./gradlew assembleRelease -PmodelDistribution=managed
+```
+
+`bundled`（默认）把 228 MB 模型放在 `app/src/bundled/assets/sensevoice/`，由 `scripts/fetch_model.sh` 拉取；`managed` 不包含该目录，
+`BuildConfig.MODEL_DISTRIBUTION` 选择 `AssetModelLocator` 还是 `ShelfModelLocator`。`verify_release_apk.py --variant` 校验两个变体的体积与资产。
+
 ## 发布
 
 发布分两步：**候选构建**与**公开动作**。推 tag 只产生候选包，不会自动出现在 Releases 页面。

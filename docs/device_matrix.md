@@ -23,6 +23,7 @@
 | 准确率与延迟 | 通过 | 90 条语料：CER 1.66% / WER 2.08% / 混 2.74%，RTF p95 ≤ 0.10（`docs/benchmarks/`） |
 | 大字体 200% / 深色 / 横屏 | 通过 | 截图验收（`6ce2bf9`、PR #26） |
 | 外接键盘（回车/空格切换录音） | 通过 | `VoiceActionRowGestureTest` OK (6 tests) |
+| managed 变体首次下载模型 | 未覆盖 | 需先发布 `models-v1` 模型资产；bundled 变体已实测 |
 | 权限：首次授予、拒绝、永久拒绝、设置页恢复 | 通过 | `MicPermissionStateTest` 4 例 + 人工复核 |
 | 离线识别 | 通过（静态 + 实测） | 识别/模型校验不发起请求；0.1.7 起 `INTERNET` 仅用于更新检查，飞行模式下更新静默失败、听写正常 |
 | Android 版本 | 通过 14（API 34）与 17（API 37）；**API 26–33 未覆盖** | 两台各跑全量 `OK (42 tests)`；PJZ110 冷启 354ms、界面正常（§3.4） |

@@ -1,7 +1,5 @@
 package com.sonlet.app.asr.model
 
-import java.io.Closeable
-
 /**
  * 模型文件的位置。bundled 走 APK assets,managed 走 ModelShelf 共享库给出的文件路径。
  *
@@ -14,7 +12,7 @@ sealed interface ModelLocation {
     data class OnDisk(
         val modelPath: String,
         val tokensPath: String,
-        val handle: Closeable?,
+        val handle: AutoCloseable?,
     ) : ModelLocation
 }
 
@@ -44,14 +42,4 @@ class AssetModelLocator(
         const val MODEL_ASSET = "sensevoice/model.int8.onnx"
         const val TOKENS_ASSET = "sensevoice/tokens.txt"
     }
-}
-
-/**
- * 共享库分发:由 ModelShelf 下载到共享目录后给出 fd。
- *
- * S1 阶段先返回 [ModelLocationResult.NeedsDownload];具体的 openModel 调用、
- * fd 生命周期与 tokens 查找在 S3 接入 ModelShelf 时补齐。
- */
-class ShelfModelLocator : ModelLocator {
-    override suspend fun locate(): ModelLocationResult = ModelLocationResult.NeedsDownload
 }

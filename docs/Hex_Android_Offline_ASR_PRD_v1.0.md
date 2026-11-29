@@ -1047,3 +1047,21 @@ data class ProcessedTranscript(
 3. 验证结果达标后进入 M2 集成现有 Compose 输入页面；通过 Release Gate 后决定是否启动 P1 的 Hex 风格交互。
 
 **最终交付判据**：不是“可以按按钮录音”，而是“在指定 Android 真机上，完全断网、可重复、不会丢失用户输入、取消和中断不会造成旧结果回填或麦克风泄漏的可复用端侧 ASR 能力”。
+
+## 23. 模型分发（双产物）
+
+同一版本发布两个 APK，功能完全一致，差别只在模型放置方式：
+
+| 变体 | 模型位置 | 体积 | 首次使用 |
+|---|---|---|---|
+| `bundled` | 打进 APK 的 `assets/sensevoice/` | 约 258 MB | 安装即用，全程不需要网络 |
+| `managed` | ModelShelf 共享库（`models-v1` Release 托管） | 约 33 MB | 首次启动下载约 228 MB |
+
+- 模型身份由 `ModelRef(modelId=sensevoice-int8, compatVersion=1, packageDigest)` 三元组固定；`packageDigest` 是清单里文件列表的规范化哈希，
+  与 APK 里打包的模型是同一份字节，两个变体的识别结果一致。
+- `managed` 用 `ModelSource(manifestUrl, digest)` + `TransferPolicy(allowMeteredNetwork = false)` 下载；复用已有包时 `networkBytes = 0`，
+  用户在别的 ModelShelf 应用里下过同一模型就不会重复占用空间。
+- 模型包由 `.github/workflows/models.yml` 发布到 `models-v1` 标签（`manifest.json` 与 `model.int8.onnx` 同级），不随应用版本变化。
+- 体积红线进入发布校验：`bundled ≥ 200 MB`（防止漏打包），`managed < 60 MB`（防止误带模型）。
+- 已知限制：ModelShelf 上游未声明许可证，对外分发前需补齐（见 `docs/licenses/NOTICE.txt`）。
+

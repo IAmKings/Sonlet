@@ -97,6 +97,7 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
     val permission = rememberMicPermissionState()
     val resources by rememberUpdatedState(LocalResources.current)
     val original by viewModel.latestOriginal.collectAsStateWithLifecycle()
+    val installState by viewModel.modelInstall.collectAsStateWithLifecycle()
     var showOriginal by remember { mutableStateOf(false) }
 
     // 编辑器状态:组合内即时渲染,真值同步到 VM 供交付使用(CC-04)。
@@ -245,6 +246,8 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
                     onRetryModel = viewModel::retryModel,
                     onDismissError = viewModel::dismissError,
                     onOpenSettings = { openAppSettings(context) },
+                    installState = installState,
+                    onInstallModel = viewModel::installModel,
                 )
             }
         }
@@ -385,6 +388,8 @@ private fun ControlPanel(
     onRetryModel: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: () -> Unit,
+    installState: ModelInstallState,
+    onInstallModel: () -> Unit,
 ) {
     // DESIGN.md §4:平面表面 + 1dp 边界;不用 tonalElevation —— M3 会拿 primary
     // 当地面色叠加,把控制面染成品牌色,抢走主按钮的强调。
@@ -421,6 +426,8 @@ private fun ControlPanel(
                 onRetryModel = onRetryModel,
                 onDismissError = onDismissError,
                 onOpenSettings = onOpenSettings,
+                installState = installState,
+                onInstallModel = onInstallModel,
             )
             ModeToggleRow(
                 state = state,
@@ -515,6 +522,8 @@ internal fun ActionRow(
     onRetryModel: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: () -> Unit,
+    installState: ModelInstallState,
+    onInstallModel: () -> Unit,
     onHoldStart: () -> Unit,
 ) {
     // 手势存活态:按住期间即使交互模式被切换,也必须保住按钮节点,否则松手事件丢失
@@ -618,6 +627,21 @@ internal fun ActionRow(
                         icon = null,
                         enabled = true,
                         onClick = onOpenSettings,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else if (state.errorCode == DictationErrorCode.MODEL_NOT_FOUND) {
+                    val downloading = installState as? ModelInstallState.Downloading
+                    PrimaryButton(
+                        text = when {
+                            downloading != null -> stringResource(
+                                R.string.btn_install_model_progress,
+                                (downloading.progress * 100).toInt(),
+                            )
+                            else -> stringResource(R.string.btn_install_model)
+                        },
+                        icon = null,
+                        enabled = downloading == null,
+                        onClick = onInstallModel,
                         modifier = Modifier.weight(1f),
                     )
                 } else if (state.errorCode.isModelError() || state.errorCode.canRetrySession()) {

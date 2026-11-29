@@ -47,3 +47,6 @@ __pycache__/
 
 # 签字材料导出的 PDF(由 scripts/render_signoff_pdf.sh 生成)
 /docs/exports/
+
+# 模型打包产物(由 scripts/package_model.sh 生成,发布时上传 Release)
+/dist/

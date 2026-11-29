@@ -3,6 +3,9 @@ import struct
 import unittest
 
 from scripts.verify_release_apk import (
+    BUNDLED_MIN_BYTES,
+    MANAGED_MAX_BYTES,
+    check_variant_size,
     max_version_code,
     verify_native_alignment,
     version_code,
@@ -76,3 +79,21 @@ class ReleaseVersionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VariantSizeTests(unittest.TestCase):
+    """两个变体的体积红线:bundled 必须够大,managed 必须够小。"""
+
+    def test_bundled_rejects_suspiciously_small_apk(self):
+        with self.assertRaises(ValueError):
+            check_variant_size("bundled", BUNDLED_MIN_BYTES - 1)
+
+    def test_bundled_accepts_apk_with_model(self):
+        check_variant_size("bundled", BUNDLED_MIN_BYTES)
+
+    def test_managed_rejects_apk_that_still_carries_model(self):
+        with self.assertRaises(ValueError):
+            check_variant_size("managed", MANAGED_MAX_BYTES)
+
+    def test_managed_accepts_slim_apk(self):
+        check_variant_size("managed", MANAGED_MAX_BYTES - 1)
