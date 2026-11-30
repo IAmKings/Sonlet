@@ -1,6 +1,9 @@
 package com.sonlet.app.asr.model
 
 import android.content.Context
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.util.Log
 import com.modelshelf.core.EnsureResult
 import com.modelshelf.core.StorageSelection
@@ -25,8 +28,7 @@ class ShelfModelLocator(
         return try {
             val model = library.openModel(ShelfModelCatalog.ref)
             val tokens = library.openFile(ShelfModelCatalog.ref, TOKENS_ENTRY)
-            val modelPath = model.nativePath()
-            val tokensPath = tokens.nativePath()
+            val (modelPath, tokensPath) = materialize(model, tokens)
             Log.i(
                 TAG,
                 "model ready path=$modelPath size=${model.sizeBytes} tokens=$tokensPath",
@@ -51,6 +53,43 @@ class ShelfModelLocator(
             }
         }
     }
+
+    /**
+     * 拿到能交给 native 加载器的两个路径。
+     *
+     * 共享目录(SAF tree)上 `nativePath()` 会抛 EACCES:文件确实在,但 Android 10+
+     * 的沙箱不允许应用按 /storage/emulated/0/... 直接打开别人写的文件,连
+     * `/proc/self/fd/N` 重开也会被拦(库自己会提示"该存储不允许重开")。
+     * 唯一稳的路子是把字节读出来落到自己的私有目录,再用私有路径加载。
+     * 代价是一次性 240 MB 拷贝,换来"共享下载 + 可靠加载"两者都要。
+     */
+    private suspend fun materialize(
+        model: com.modelshelf.core.ModelHandle,
+        tokens: com.modelshelf.core.ModelHandle,
+    ): Pair<String, String> = withContext(Dispatchers.IO) {
+        val direct = runCatching { model.nativePath() to tokens.nativePath() }
+        direct.getOrElse { error ->
+            Log.w(TAG, "nativePath unavailable, materializing private copy", error)
+            val dir = File(context.filesDir, "model").apply { mkdirs() }
+            val modelTarget = File(dir, "model.int8.onnx")
+            val tokensTarget = File(dir, "tokens.txt")
+            if (!modelTarget.isUsable(model.sizeBytes)) {
+                model.nativeStream().use { input ->
+                    modelTarget.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            if (!tokensTarget.isUsable(tokens.sizeBytes)) {
+                tokens.nativeStream().use { input ->
+                    tokensTarget.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            Log.i(TAG, "private copy ready size=${modelTarget.length()}")
+            modelTarget.absolutePath to tokensTarget.absolutePath
+        }
+    }
+
+    private fun File.isUsable(expected: Long): Boolean =
+        isFile && length() == expected
 
     /** 句柄存活期间路径才有效;先关文件句柄,再关库 */
     private class ModelSession(
