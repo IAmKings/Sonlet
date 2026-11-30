@@ -35,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -84,6 +85,7 @@ import com.sonlet.app.dictation.core.isModelError
 import com.sonlet.app.dictation.core.holdButtonVisible
 import com.sonlet.app.dictation.core.DictationStyle
 import com.sonlet.app.dictation.core.DictationUiState
+import com.sonlet.app.feature.settings.ModelSettingsDialog
 import java.util.Locale
 
 /**
@@ -93,6 +95,8 @@ import java.util.Locale
 @Composable
 fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showModelSettings by remember { mutableStateOf(false) }
+    val modelInspection = viewModel.modelSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberMicPermissionState()
     val resources by rememberUpdatedState(LocalResources.current)
@@ -200,7 +204,10 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(modifier = contentModifier) {
-                Header(onCheckUpdate = onCheckUpdate)
+                Header(
+                    onCheckUpdate = onCheckUpdate,
+                    onOpenSettings = { showModelSettings = true },
+                )
                 Editor(
                     value = editorValue,
                     onValueChange = {
@@ -266,6 +273,18 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
             )
         }
     }
+    if (showModelSettings) {
+        LaunchedEffect(Unit) { viewModel.loadModelSettings() }
+        val settings by modelInspection
+        ModelSettingsDialog(
+            inspection = settings.inspection,
+            verifying = settings.verifying,
+            verification = settings.verification,
+            onVerify = viewModel::verifyModelFiles,
+            onDismiss = { showModelSettings = false },
+        )
+    }
+
     val originalText = original
     if (showOriginal && originalText != null) {
         AlertDialog(
@@ -289,7 +308,7 @@ private fun DictationErrorCode?.isMicPermissionError(): Boolean =
     this == DictationErrorCode.MIC_PERMISSION_DENIED || this == DictationErrorCode.MIC_PERMISSION_REVOKED
 
 @Composable
-private fun Header(onCheckUpdate: () -> Unit) {
+private fun Header(onCheckUpdate: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -308,6 +327,13 @@ private fun Header(onCheckUpdate: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.weight(1f))
+        IconButton(onClick = onOpenSettings) {
+            Icon(
+                imageVector = SonletIcons.Settings,
+                contentDescription = stringResource(R.string.action_settings),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         TextButton(
             onClick = onCheckUpdate,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -838,6 +864,67 @@ object SonletIcons {
                     horizontalLineToRelative(2f)
                     verticalLineToRelative(-2.06f)
                     arcTo(9f, 9f, 0f, false, false, 21f, 11f)
+                    close()
+                },
+                fill = SolidColor(Color.Black),
+            )
+        }.build()
+    }
+
+    val Settings: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "SonletSettings",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            addPath(
+                pathData = androidx.compose.ui.graphics.vector.PathData {
+                    moveTo(19.14f, 12.94f)
+                    curveToRelative(0.04f, -0.3f, 0.06f, -0.61f, 0.06f, -0.94f)
+                    curveToRelative(0f, -0.32f, -0.02f, -0.64f, -0.07f, -0.94f)
+                    lineToRelative(2.03f, -1.58f)
+                    curveToRelative(0.18f, -0.14f, 0.23f, -0.41f, 0.12f, -0.61f)
+                    lineToRelative(-1.92f, -3.32f)
+                    curveToRelative(-0.12f, -0.22f, -0.37f, -0.29f, -0.59f, -0.22f)
+                    lineToRelative(-2.39f, 0.96f)
+                    curveToRelative(-0.5f, -0.38f, -1.03f, -0.7f, -1.62f, -0.94f)
+                    lineToRelative(-0.36f, -2.54f)
+                    curveToRelative(-0.04f, -0.24f, -0.24f, -0.41f, -0.48f, -0.41f)
+                    horizontalLineToRelative(-3.84f)
+                    curveToRelative(-0.24f, 0f, -0.43f, 0.17f, -0.47f, 0.41f)
+                    lineToRelative(-0.36f, 2.54f)
+                    curveToRelative(-0.59f, 0.24f, -1.13f, 0.57f, -1.62f, 0.94f)
+                    lineToRelative(-2.39f, -0.96f)
+                    curveToRelative(-0.22f, -0.08f, -0.47f, 0f, -0.59f, 0.22f)
+                    lineToRelative(-1.92f, 3.32f)
+                    curveToRelative(-0.12f, 0.21f, -0.08f, 0.47f, 0.12f, 0.61f)
+                    lineToRelative(2.03f, 1.58f)
+                    curveToRelative(-0.05f, 0.3f, -0.09f, 0.63f, -0.09f, 0.94f)
+                    curveToRelative(0f, 0.31f, 0.02f, 0.64f, 0.07f, 0.94f)
+                    lineToRelative(-2.03f, 1.58f)
+                    curveToRelative(-0.18f, 0.14f, -0.23f, 0.41f, -0.12f, 0.61f)
+                    lineToRelative(1.92f, 3.32f)
+                    curveToRelative(0.12f, 0.22f, 0.37f, 0.29f, 0.59f, 0.22f)
+                    lineToRelative(2.39f, -0.96f)
+                    curveToRelative(0.5f, 0.38f, 1.03f, 0.7f, 1.62f, 0.94f)
+                    lineToRelative(0.36f, 2.54f)
+                    curveToRelative(0.05f, 0.24f, 0.24f, 0.41f, 0.48f, 0.41f)
+                    horizontalLineToRelative(3.84f)
+                    curveToRelative(0.24f, 0f, 0.44f, -0.17f, 0.47f, -0.41f)
+                    lineToRelative(0.36f, -2.54f)
+                    curveToRelative(0.59f, -0.24f, 1.13f, -0.56f, 1.62f, -0.94f)
+                    lineToRelative(2.39f, 0.96f)
+                    curveToRelative(0.22f, 0.08f, 0.47f, 0f, 0.59f, -0.22f)
+                    lineToRelative(1.92f, -3.32f)
+                    curveToRelative(0.12f, -0.22f, 0.07f, -0.47f, -0.12f, -0.61f)
+                    close()
+                    moveTo(12f, 15.6f)
+                    curveToRelative(-1.98f, 0f, -3.6f, -1.62f, -3.6f, -3.6f)
+                    reflectiveCurveToRelative(1.62f, -3.6f, 3.6f, -3.6f)
+                    reflectiveCurveToRelative(3.6f, 1.62f, 3.6f, 3.6f)
+                    reflectiveCurveToRelative(-1.62f, 3.6f, -3.6f, 3.6f)
                     close()
                 },
                 fill = SolidColor(Color.Black),
