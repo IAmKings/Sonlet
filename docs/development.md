@@ -104,7 +104,9 @@ gh release upload models-v1 dist/models/v1/manifest.json --clobber
 
 托管位置变了要同时改两处：`MANIFEST_URL`（指向清单）与清单里每个文件的 `url`。
 
-**已知单点**：清单目前每个文件只有一个 `url`，实际写的是 `hf-mirror.com`——`huggingface.co` 在国内网络不通（实测 `ping` 100% 丢包），而镜像本身没有冗余。已提请 SDK 支持 `files[].urls` 有序多源（[ModelShelf#4](https://github.com/IAmKings/ModelShelf/issues/4)），合并后改成「GitHub Release 主源 + 镜像备用」。`path/sha256/size` 仍是 `programDigest` 的唯一输入，加 `urls` 不会让已装设备重下。
+清单里每个文件写的是 `files[].urls` 有序多源（[ModelShelf#4](https://github.com/IAmKings/ModelShelf/issues/4)，beta.11 起支持）：**GitHub Release 主源 + hf-mirror 备用**。连接失败、HTTP 非 2xx、长度不符、摘要不符都会切到下一个源；全部失败才报 `TRANSFER_FAILED`，并在 message 里逐源给出原因。
+
+`path/sha256/size` 仍是 `contentId()` 的唯一输入，所以加 `urls`（或换源顺序）不会改变 `packageDigest`，已装设备不会因此重下。
 
 ## 发布
 
