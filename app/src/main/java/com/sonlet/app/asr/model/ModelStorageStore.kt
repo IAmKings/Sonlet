@@ -1,6 +1,7 @@
 package com.sonlet.app.asr.model
 
 import android.content.Context
+import com.modelshelf.core.SdkContract
 import com.modelshelf.core.StorageSelection
 
 /**
@@ -25,6 +26,25 @@ interface ModelStorageStore {
 
     /** 授权失效时清空选择,让下次重新问用户 */
     fun forget()
+}
+
+/**
+ * 建议给用户选的共享目录:`Documents/<SdkContract.DEFAULT_BRAND_DIR>`。
+ *
+ * SDK 只给目录名常量(DEFAULT_BRAND_DIR),不给绝对路径——SAF 的 tree URI 由存储提供方决定,
+ * 且 Android 10 起应用拿不到任意绝对路径的读写权。这里拼的 document URI 只用于
+ * `ACTION_OPEN_DOCUMENT_TREE` 的 `EXTRA_INITIAL_URI`,让选择器一打开就停在那儿。
+ */
+internal object SuggestedModelDirectory {
+    /** externalstorage 提供方的 authority,系统自带 */
+    const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+
+    /** 形如 `primary:Documents/ModelLibrary` */
+    val documentId: String
+        get() = "primary:Documents/${SdkContract.DEFAULT_BRAND_DIR}"
+
+    fun documentUri(): android.net.Uri =
+        android.provider.DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, documentId)
 }
 
 /** 选择解析:返回 null 表示必须先让用户选(共享授权丢了或从未选过) */
