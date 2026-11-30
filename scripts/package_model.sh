@@ -35,20 +35,23 @@ def sha256_of(path: pathlib.Path) -> str:
 
 # 权重托管在上游 HuggingFace(与本地逐字节相同),清单里的 url 只做索引:
 # packageDigest 只吃 path/sha256/size,加 url 不会改变指纹,已装好的设备无需重下。
-UPSTREAM = "https://hf-mirror.com/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main"
+# 主源是我们自己的 Release(国内可达、可审计),备用是上游镜像。
+# 两个地址都按 `urls` 顺序尝试,任意一个源成功即可;摘要不符也会切源。
+PRIMARY = "https://github.com/IAmKings/Sonlet/releases/download/models-v1"
+MIRROR = "https://hf-mirror.com/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main"
 files = sorted(
     [
         {
             "path": model_path.name,
             "sha256": sha256_of(model_path),
             "size": model_path.stat().st_size,
-            "url": f"{UPSTREAM}/{model_path.name}",
+            "urls": [f"{PRIMARY}/{model_path.name}", f"{MIRROR}/{model_path.name}"],
         },
         {
             "path": tokens_path.name,
             "sha256": sha256_of(tokens_path),
             "size": tokens_path.stat().st_size,
-            "url": f"{UPSTREAM}/{tokens_path.name}",
+            "urls": [f"{PRIMARY}/{tokens_path.name}", f"{MIRROR}/{tokens_path.name}"],
         },
     ],
     key=lambda f: f["path"],
@@ -64,7 +67,7 @@ canonical = '[' + ",".join(
 package_digest = hashlib.sha256(canonical.encode()).hexdigest()
 
 manifest_files = [
-    {"path": f["path"], "sha256": f["sha256"], "size": f["size"], "url": f["url"]} for f in files
+    {"path": f["path"], "sha256": f["sha256"], "size": f["size"], "urls": f["urls"]} for f in files
 ]
 manifest = {
     "schemaVersion": 1,

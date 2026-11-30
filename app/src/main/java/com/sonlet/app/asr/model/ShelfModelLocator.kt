@@ -94,7 +94,7 @@ class ShelfModelLocator(
                 }
                 is EnsureResult.Paused -> ModelLocationResult.NeedsDownload
                 is EnsureResult.Failed -> {
-                    Log.w(TAG, "ensure failed code=${result.error.code}")
+                    Log.w(TAG, "ensure failed code=${result.error.code} message=${result.error.message}")
                     ModelLocationResult.Failed(result.error.code.name)
                 }
                 else -> ModelLocationResult.NeedsDownload
