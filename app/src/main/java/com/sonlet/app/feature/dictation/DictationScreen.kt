@@ -292,7 +292,13 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
     }
     if (installState is ModelInstallState.NeedsStorage && !storagePromptDismissed) {
         com.sonlet.app.feature.settings.ModelStorageDialog(
-            onChooseShared = { pickModelDirectory.launch(null) },
+            onChooseShared = {
+                // 默认落在 Documents/ModelLibrary;没有 externalstorage 提供方时退回默认位置
+                val initial = runCatching {
+                    com.sonlet.app.asr.model.SuggestedModelDirectory.documentUri()
+                }.getOrNull()
+                pickModelDirectory.launch(initial)
+            },
             onChoosePrivate = viewModel::choosePrivateStorage,
             onDismiss = { storagePromptDismissed = true },
         )

@@ -96,6 +96,10 @@ ModelShelf `v0.1.0-beta.12` 起，`StorageSelection.Auto` **只恢复已持久�
 | 仅本应用 | `StorageSelection.AppPrivate` | `filesDir/ModelLibrary`，不共享 |
 | 还没选 | `StorageSelection.Auto` | 只恢复历史授权，失败即要求用户选 |
 
+选择器会带 `EXTRA_INITIAL_URI`，默认停在 `Documents/ModelLibrary`：目录名取自 SDK 常量
+`SdkContract.DEFAULT_BRAND_DIR`，路径用 `DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/<brand>")` 拼。
+SDK 只给目录名、不给绝对路径——SAF 的 tree URI 由存储提供方决定，Android 10 起应用也拿不到任意绝对路径的写权限。
+
 共享目录用 `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermission(READ|WRITE)` 拿持久授权；
 卸载重装后授权被系统清空，重新选同一目录可零网络复用（数据仍在目录里）。
 授权失效时 `ShelfModelLocator` 会 `forget()` 已记的选择，让界面重新问一次。
