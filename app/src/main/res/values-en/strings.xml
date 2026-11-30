@@ -80,4 +80,18 @@
     <string name="model_install_failed">Model download incomplete: %1$s</string>
     <string name="update_up_to_date">You are up to date</string>
     <string name="update_check_failed">Update check failed. Check your network.</string>
+    <string name="action_settings">Model settings</string>
+    <string name="settings_title">Model</string>
+    <string name="settings_distribution">Distribution</string>
+    <string name="settings_distribution_bundled">Bundled in app</string>
+    <string name="settings_distribution_managed">Shared model library</string>
+    <string name="settings_size">Size on disk</string>
+    <string name="settings_location">Location</string>
+    <string name="settings_loading">Loading…</string>
+    <string name="settings_verify">Verify again</string>
+    <string name="settings_verifying">Verifying…</string>
+    <string name="settings_verify_ok">Verified in %1$d ms</string>
+    <string name="settings_verify_mismatch">Verification failed: digest does not match the manifest</string>
+    <string name="settings_verify_failed">Verification failed: %1$s</string>
+    <string name="settings_close">Close</string>
 </resources>

@@ -11,9 +11,14 @@ import com.sonlet.app.asr.sherpa.ModelInstallStatus
 import com.sonlet.app.asr.sherpa.ModelRepository
 import com.sonlet.app.asr.sherpa.SharedPreferencesModelVerificationCache
 import com.sonlet.app.asr.model.AssetModelLocator
+import com.sonlet.app.asr.model.BundledModelInspector
+import com.sonlet.app.asr.model.ModelInspection
+import com.sonlet.app.asr.model.ModelInspector
 import com.sonlet.app.asr.model.ModelLocation
 import com.sonlet.app.asr.model.ModelLocationResult
 import com.sonlet.app.asr.model.ModelLocator
+import com.sonlet.app.asr.model.ModelVerification
+import com.sonlet.app.asr.model.ShelfModelInspector
 import com.sonlet.app.asr.model.ShelfModelLocator
 import com.sonlet.app.asr.sherpa.SherpaEngineFactory
 import com.sonlet.app.audio.capture.CaptureOptions
@@ -40,6 +45,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,9 +71,26 @@ class DictationViewModel @JvmOverloads constructor(
             AssetModelLocator()
         }
     private val engine: AsrEngine = SherpaEngineFactory.create(application.assets, modelLocator)
+    private val modelInspector: ModelInspector =
+        if (BuildConfig.MODEL_DISTRIBUTION == "managed") {
+            ShelfModelInspector(application)
+        } else {
+            BundledModelInspector(application.assets)
+        }
 
     private val _modelInstall = MutableStateFlow<ModelInstallState>(ModelInstallState.Idle)
     val modelInstall: StateFlow<ModelInstallState> = _modelInstall.asStateFlow()
+
+    /** 设置面展示的模型概况;只在打开设置时拉取一次 */
+    data class ModelSettingsUi(
+        val inspection: ModelInspection? = null,
+        val verifying: Boolean = false,
+        val verification: ModelVerification? = null,
+    )
+
+    private val _modelSettings = MutableStateFlow(ModelSettingsUi())
+    val modelSettings: StateFlow<ModelSettingsUi> = _modelSettings.asStateFlow()
+    private var modelSettingsJob: Job? = null
     private val capture = PcmAudioRecorder(application)
     private val segmenter = SileroVoiceSegmenter(application.assets)
 
@@ -278,6 +301,27 @@ class DictationViewModel @JvmOverloads constructor(
             }
         }
         super.onCleared()
+    }
+
+    /** 打开设置面时读取一次概况;失败不阻塞界面 */
+    fun loadModelSettings() {
+        modelSettingsJob?.cancel()
+        modelSettingsJob = viewModelScope.launch {
+            val inspection = runCatching { modelInspector.inspect() }.getOrNull()
+            _modelSettings.value = ModelSettingsUi(inspection = inspection)
+        }
+    }
+
+    /** 重算整份权重摘要;运行中重复点击直接忽略 */
+    fun verifyModelFiles() {
+        if (_modelSettings.value.verifying) return
+        modelSettingsJob?.cancel()
+        modelSettingsJob = viewModelScope.launch {
+            _modelSettings.update { it.copy(verifying = true, verification = null) }
+            val result = runCatching { modelInspector.verify() }
+                .getOrElse { ModelVerification.Failed(it.message ?: "校验失败") }
+            _modelSettings.update { it.copy(verifying = false, verification = result) }
+        }
     }
 
 }

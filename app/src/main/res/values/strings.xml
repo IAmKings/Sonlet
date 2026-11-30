@@ -89,4 +89,18 @@
     <string name="model_install_failed">模型下载未完成：%1$s</string>
     <string name="update_up_to_date">已是最新版本</string>
     <string name="update_check_failed">检查更新失败，请检查网络</string>
+    <string name="action_settings">模型设置</string>
+    <string name="settings_title">模型</string>
+    <string name="settings_distribution">分发方式</string>
+    <string name="settings_distribution_bundled">随包附带</string>
+    <string name="settings_distribution_managed">共享模型库</string>
+    <string name="settings_size">占用空间</string>
+    <string name="settings_location">位置</string>
+    <string name="settings_loading">正在读取…</string>
+    <string name="settings_verify">重新校验</string>
+    <string name="settings_verifying">正在校验…</string>
+    <string name="settings_verify_ok">校验通过（用时 %1$d 毫秒）</string>
+    <string name="settings_verify_mismatch">校验失败：摘要与清单不一致</string>
+    <string name="settings_verify_failed">校验失败：%1$s</string>
+    <string name="settings_close">关闭</string>
 </resources>
