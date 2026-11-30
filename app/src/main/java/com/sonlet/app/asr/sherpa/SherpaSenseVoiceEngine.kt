@@ -63,7 +63,9 @@ class SherpaSenseVoiceEngine(
             if (recognizer != null) return
             val location = when (val result = locator.locate()) {
                 is ModelLocationResult.Ready -> result.location
-                ModelLocationResult.NeedsDownload -> throw AsrEngineException(
+                ModelLocationResult.NeedsDownload,
+                ModelLocationResult.NeedsStorage,
+                -> throw AsrEngineException(
                     AsrErrorCode.MODEL_NOT_FOUND,
                     "model package not installed",
                 )

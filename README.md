@@ -144,7 +144,7 @@ dictation/core  交付（通道携带 sessionId + resultId）
 两个包功能完全相同，模型来自同一份 SenseVoice INT8。managed 包通过
 [ModelShelf](https://github.com/IAmKings/ModelShelf) 把模型存到共享库：如果你机器上还有别的应用用同一套模型，第二次不用重复占空间。
 
-> managed 首次启动会提示「下载模型」，点一下即可；下载走 Wi-Fi，进度在界面上。之后两个包的行为完全一致，都不需要联网。
+> managed 首次启动会提示「下载模型」，点一下即可；下载走 Wi-Fi，进度在界面上。第一次会让你选模型放在共享文件夹还是仅本应用——选共享目录可以在多个基于 ModelShelf 的应用之间复用同一份模型。之后两个包的行为完全一致，都不需要联网。
 
 安装要求：Android 8.0（API 26）以上、arm64 设备。
 

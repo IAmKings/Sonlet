@@ -17,11 +17,11 @@ import com.modelshelf.sdk.ModelLibrarySdk
  */
 class ShelfModelLocator(
     private val context: Context,
-    private val storage: StorageSelection = StorageSelection.Auto,
+    private val storageStore: ModelStorageStore = SharedPreferencesModelStorageStore(context),
 ) : ModelLocator {
 
     override suspend fun locate(): ModelLocationResult {
-        val library = openLibrary() ?: return ModelLocationResult.NeedsDownload
+        val library = openLibrary() ?: return failureResult()
         return try {
             val model = library.openModel(ShelfModelCatalog.ref)
             val tokens = library.openFile(ShelfModelCatalog.ref, TOKENS_ENTRY)
@@ -73,7 +73,7 @@ class ShelfModelLocator(
         if (!ShelfModelCatalog.isConfigured) {
             return ModelLocationResult.Failed("模型包尚未发布")
         }
-        val library = openLibrary() ?: return ModelLocationResult.NeedsDownload
+        val library = openLibrary() ?: return failureResult()
         onProgress(0f)
         return try {
             val result = library.ensure(
@@ -107,15 +107,42 @@ class ShelfModelLocator(
         }
     }
 
-    private fun openLibrary() = when (val open = ModelLibrarySdk.open(context, storage)) {
-        is LibraryOpen.Ready -> open.library
-        is LibraryOpen.Rejected -> {
-            Log.w(TAG, "library rejected code=${open.error.code}")
-            null
+    /** 上次打开库的结果,决定这次该报"需要选择存储"还是普通失败 */
+    @Volatile
+    private var openFailure: ModelLocationResult? = null
+
+    private fun failureResult(): ModelLocationResult = openFailure ?: ModelLocationResult.NeedsDownload
+
+    private fun openLibrary(): com.modelshelf.sdk.ModelLibrary? {
+        openFailure = null
+        val storage = resolveStorageSelection(storageStore.mode(), storageStore.sharedTreeUri())
+        if (storage == null) {
+            openFailure = ModelLocationResult.NeedsStorage
+            return null
         }
-        is LibraryOpen.RequiresConfirmation -> {
-            Log.w(TAG, "library needs confirmation entries=${open.foreignEntries.size}")
-            null
+        return when (val open = ModelLibrarySdk.open(context, storage)) {
+            is LibraryOpen.Ready -> open.library
+            is LibraryOpen.Rejected -> {
+                Log.w(TAG, "library rejected code=${open.error.code}")
+                // beta.12 起 Auto 没授权会明确报 AUTH_REQUIRED;清掉记下的选择,让界面重新问
+                if (open.status == com.modelshelf.core.StorageStatus.AUTH_REQUIRED ||
+                    open.error.code == com.modelshelf.core.ErrorCode.DIRECTORY_AUTH_REQUIRED
+                ) {
+                    storageStore.forget()
+                }
+                openFailure = when (open.status) {
+                    com.modelshelf.core.StorageStatus.AUTH_REQUIRED,
+                    com.modelshelf.core.StorageStatus.UNCONFIGURED,
+                    -> ModelLocationResult.NeedsStorage
+                    else -> ModelLocationResult.Failed(open.error.message)
+                }
+                null
+            }
+            is LibraryOpen.RequiresConfirmation -> {
+                Log.w(TAG, "library needs confirmation entries=${open.foreignEntries.size}")
+                openFailure = ModelLocationResult.NeedsStorage
+                null
+            }
         }
     }
 

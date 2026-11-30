@@ -2,6 +2,7 @@ package com.sonlet.app.feature.dictation
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,6 +97,7 @@ import java.util.Locale
 fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showModelSettings by remember { mutableStateOf(false) }
+    var storagePromptDismissed by remember { mutableStateOf(false) }
     val modelInspection = viewModel.modelSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberMicPermissionState()
@@ -147,6 +149,21 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
             }
             observer.register()
             onDispose { observer.unregister() }
+        }
+    }
+
+    // 共享目录要靠系统选择器拿持久授权;拿到后记下选择并重试下载
+    val pickModelDirectory = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            viewModel.chooseSharedStorage(uri.toString())
         }
     }
 
@@ -273,6 +290,14 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
             )
         }
     }
+    if (installState is ModelInstallState.NeedsStorage && !storagePromptDismissed) {
+        com.sonlet.app.feature.settings.ModelStorageDialog(
+            onChooseShared = { pickModelDirectory.launch(null) },
+            onChoosePrivate = viewModel::choosePrivateStorage,
+            onDismiss = { storagePromptDismissed = true },
+        )
+    }
+
     if (showModelSettings) {
         LaunchedEffect(Unit) { viewModel.loadModelSettings() }
         val settings by modelInspection
