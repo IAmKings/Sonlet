@@ -104,4 +104,5 @@
     <string name="storage_shared_label">Shared folder</string>
     <string name="storage_private_label">App only</string>
     <string name="storage_unset_label">Not chosen</string>
+    <string name="btn_install_model_metered">Download over mobile data</string>
 </resources>

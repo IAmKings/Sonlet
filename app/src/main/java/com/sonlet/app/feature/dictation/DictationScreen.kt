@@ -272,6 +272,7 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
                     onOpenSettings = { openAppSettings(context) },
                     installState = installState,
                     onInstallModel = viewModel::installModel,
+                    onInstallModelMetered = { viewModel.installModel(allowMeteredNetwork = true) },
                 )
             }
         }
@@ -460,6 +461,7 @@ private fun ControlPanel(
     onOpenSettings: () -> Unit,
     installState: ModelInstallState,
     onInstallModel: () -> Unit,
+    onInstallModelMetered: () -> Unit,
 ) {
     // DESIGN.md §4:平面表面 + 1dp 边界;不用 tonalElevation —— M3 会拿 primary
     // 当地面色叠加,把控制面染成品牌色,抢走主按钮的强调。
@@ -498,6 +500,7 @@ private fun ControlPanel(
                 onOpenSettings = onOpenSettings,
                 installState = installState,
                 onInstallModel = onInstallModel,
+                onInstallModelMetered = onInstallModelMetered,
             )
             ModeToggleRow(
                 state = state,
@@ -594,6 +597,7 @@ internal fun ActionRow(
     onOpenSettings: () -> Unit,
     installState: ModelInstallState,
     onInstallModel: () -> Unit,
+    onInstallModelMetered: () -> Unit,
     onHoldStart: () -> Unit,
 ) {
     // 手势存活态:按住期间即使交互模式被切换,也必须保住按钮节点,否则松手事件丢失
@@ -725,6 +729,18 @@ internal fun ActionRow(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
+                            // 默认策略不允许计费网络;连的是"Wi-Fi 之上走蜂窝的 VPN"时
+                            // 系统会判成 metered,这里给一次显式选择,而不是让用户以为没网
+                            if (com.sonlet.app.asr.model.isMeteredDownloadBlocked(failed.reason)) {
+                                Spacer(Modifier.height(8.dp))
+                                PrimaryButton(
+                                    text = stringResource(R.string.btn_install_model_metered),
+                                    icon = null,
+                                    enabled = true,
+                                    onClick = onInstallModelMetered,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 } else if (state.errorCode.isModelError() || state.errorCode.canRetrySession()) {
