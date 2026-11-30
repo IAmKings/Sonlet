@@ -94,4 +94,9 @@
     <string name="settings_verify_mismatch">Verification failed: digest does not match the manifest</string>
     <string name="settings_verify_failed">Verification failed: %1$s</string>
     <string name="settings_close">Close</string>
+
+    <string name="storage_choice_title">Where to store the model</string>
+    <string name="storage_choice_message">A shared folder keeps one copy that other apps can reuse. App-private keeps it to Sonlet only, still outside the APK.</string>
+    <string name="storage_choice_shared">Choose shared folder</string>
+    <string name="storage_choice_private">App only</string>
 </resources>

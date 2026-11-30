@@ -84,6 +84,22 @@ scripts/fetch_model.sh
 `bundled`（默认）把 228 MB 模型放在 `app/src/bundled/assets/sensevoice/`，由 `scripts/fetch_model.sh` 拉取；`managed` 不包含该目录，
 `BuildConfig.MODEL_DISTRIBUTION` 选择 `AssetModelLocator` 还是 `ShelfModelLocator`。`verify_release_apk.py --variant` 校验两个变体的体积与资产。
 
+### 模型存储位置（managed）
+
+ModelShelf `v0.1.0-beta.12` 起，`StorageSelection.Auto` **只恢复已持久化的共享目录授权**；没有授权时
+`ModelLibrarySdk.open` 返回 `Rejected(AUTH_REQUIRED / DIRECTORY_AUTH_REQUIRED)`，不再静默落到应用私有目录。
+所以 managed 包第一次下载前必须让用户明确选一次，选择记在 `shared_prefs/model_storage.xml`：
+
+| 选择 | 传给 SDK | 存放位置 |
+|---|---|---|
+| 选择共享文件夹 | `StorageSelection.SharedTree(uri)` | `content://…` 的 SAF 目录，多个 App 复用同一份模型 |
+| 仅本应用 | `StorageSelection.AppPrivate` | `filesDir/ModelLibrary`，不共享 |
+| 还没选 | `StorageSelection.Auto` | 只恢复历史授权，失败即要求用户选 |
+
+共享目录用 `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermission(READ|WRITE)` 拿持久授权；
+卸载重装后授权被系统清空，重新选同一目录可零网络复用（数据仍在目录里）。
+授权失效时 `ShelfModelLocator` 会 `forget()` 已记的选择，让界面重新问一次。
+
 ### 模型包内容（managed）
 
 共享库里的模型包由 `scripts/package_model.sh` 生成，清单在 [models/shelf/manifest.json](../models/shelf/manifest.json)：

@@ -93,7 +93,7 @@ class BundledModelInspector(
 /** 共享库分发:体积与摘要来自 ModelHandle,校验读 nativeStream */
 class ShelfModelInspector(
     private val context: Context,
-    private val storage: StorageSelection = StorageSelection.Auto,
+    private val storageStore: ModelStorageStore = SharedPreferencesModelStorageStore(context),
 ) : ModelInspector {
 
     override suspend fun inspect(): ModelInspection = withContext(Dispatchers.IO) {
@@ -140,15 +140,19 @@ class ShelfModelInspector(
         else -> "未安装完整"
     }
 
-    private fun openLibrary() = when (val open = ModelLibrarySdk.open(context, storage)) {
-        is LibraryOpen.Ready -> open.library
-        is LibraryOpen.Rejected -> {
-            Log.w(TAG, "library rejected code=${open.error.code}")
-            null
-        }
-        is LibraryOpen.RequiresConfirmation -> {
-            Log.w(TAG, "library needs confirmation entries=${open.foreignEntries.size}")
-            null
+    private fun openLibrary(): com.modelshelf.sdk.ModelLibrary? {
+        val storage = resolveStorageSelection(storageStore.mode(), storageStore.sharedTreeUri())
+            ?: return null
+        return when (val open = ModelLibrarySdk.open(context, storage)) {
+            is LibraryOpen.Ready -> open.library
+            is LibraryOpen.Rejected -> {
+                Log.w(TAG, "library rejected code=${open.error.code}")
+                null
+            }
+            is LibraryOpen.RequiresConfirmation -> {
+                Log.w(TAG, "library needs confirmation entries=${open.foreignEntries.size}")
+                null
+            }
         }
     }
 

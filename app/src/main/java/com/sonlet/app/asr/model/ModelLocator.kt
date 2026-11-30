@@ -22,6 +22,9 @@ sealed interface ModelLocationResult {
 
     data object NeedsDownload : ModelLocationResult
 
+    /** 还没决定模型放哪(或共享目录授权已失效),需要先让用户选一次 */
+    data object NeedsStorage : ModelLocationResult
+
     data class Failed(val reason: String) : ModelLocationResult
 }
 

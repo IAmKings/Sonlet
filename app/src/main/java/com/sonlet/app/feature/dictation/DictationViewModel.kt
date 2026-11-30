@@ -64,16 +64,19 @@ class DictationViewModel @JvmOverloads constructor(
         verificationCache = SharedPreferencesModelVerificationCache(application),
         verificationKey = ModelRepository.verificationKeyFor(application),
     )
+    private val modelStorageStore = com.sonlet.app.asr.model.SharedPreferencesModelStorageStore(
+        application,
+    )
     private val modelLocator: ModelLocator =
         if (BuildConfig.MODEL_DISTRIBUTION == "managed") {
-            ShelfModelLocator(application)
+            ShelfModelLocator(application, modelStorageStore)
         } else {
             AssetModelLocator()
         }
     private val engine: AsrEngine = SherpaEngineFactory.create(application.assets, modelLocator)
     private val modelInspector: ModelInspector =
         if (BuildConfig.MODEL_DISTRIBUTION == "managed") {
-            ShelfModelInspector(application)
+            ShelfModelInspector(application, modelStorageStore)
         } else {
             BundledModelInspector(application.assets)
         }
@@ -238,8 +241,22 @@ class DictationViewModel @JvmOverloads constructor(
                 }
                 ModelLocationResult.NeedsDownload ->
                     _modelInstall.value = ModelInstallState.Failed("download paused")
+                ModelLocationResult.NeedsStorage ->
+                    _modelInstall.value = ModelInstallState.NeedsStorage
             }
         }
+    }
+
+    /** 用户选了共享目录:持久授权由界面拿,这里只记选择并重试下载 */
+    fun chooseSharedStorage(treeUri: String) {
+        modelStorageStore.chooseShared(treeUri)
+        installModel()
+    }
+
+    /** 用户选了"仅本应用":模型落在应用私有目录,不与其他 App 共享 */
+    fun choosePrivateStorage() {
+        modelStorageStore.choosePrivate()
+        installModel()
     }
 
     fun dismissError() = controller.dispatch(DictationCommand.DismissError)
@@ -262,6 +279,8 @@ class DictationViewModel @JvmOverloads constructor(
                     ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
                 is ModelLocationResult.Failed ->
                     ModelVerificationResult.Failed(DictationErrorCode.MODEL_LOAD_FAILED)
+                ModelLocationResult.NeedsStorage ->
+                    ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
             }
         }
         return when (val status = repository.verify()) {

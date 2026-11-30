@@ -103,4 +103,9 @@
     <string name="settings_verify_mismatch">校验失败：摘要与清单不一致</string>
     <string name="settings_verify_failed">校验失败：%1$s</string>
     <string name="settings_close">关闭</string>
+
+    <string name="storage_choice_title">模型放在哪里</string>
+    <string name="storage_choice_message">共享目录只存一份模型,其他应用也能用;仅本应用则不共享,但同样不占安装包体积。</string>
+    <string name="storage_choice_shared">选择共享文件夹</string>
+    <string name="storage_choice_private">仅本应用</string>
 </resources>
