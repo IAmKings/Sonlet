@@ -1,6 +1,7 @@
 package com.sonlet.app
 
 import android.app.Application
+import com.sonlet.app.feature.update.apkAssetPatternFor
 import io.github.releasekite.ReleaseKite
 import io.github.releasekite.core.ReleaseKiteConfig
 
@@ -20,8 +21,9 @@ class SonletApp : Application() {
     private companion object {
         val UPDATE_CONFIG = ReleaseKiteConfig(
             repository = "IAmKings/Sonlet",
-            // 发布资产固定形如 Sonlet-0.1.6-arm64-v8a.apk,避免误匹配其他附件
-            apkAssetPattern = Regex("""Sonlet-.*-arm64-v8a\.apk$""", RegexOption.IGNORE_CASE),
+            // 只认当前分发方式的包:bundled 与 managed 同时挂在 Release 上,
+            // 通配会排到 bundled,把 managed 用户引去下 270MB
+            apkAssetPattern = apkAssetPatternFor(BuildConfig.MODEL_DISTRIBUTION),
             // 仓库不发布 -update.json(灰度/强制元数据),关掉以免每次多一次 404
             metadataAssetSuffix = null,
             // 只发 stable,UI 不展示通道切换
