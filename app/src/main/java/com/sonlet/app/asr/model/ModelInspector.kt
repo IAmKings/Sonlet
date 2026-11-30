@@ -97,6 +97,13 @@ class ShelfModelInspector(
 ) : ModelInspector {
 
     override suspend fun inspect(): ModelInspection = withContext(Dispatchers.IO) {
+        // 没选过存储位置时不要落到 Auto 上——Auto 会返回 DIRECTORY_AUTH_REQUIRED,
+        // 对用户来说"没选"和"授权失效"是两回事,提示要分开
+        if (storageStore.mode() == ModelStorageMode.UNSET ||
+            resolveStorageSelection(storageStore.mode(), storageStore.sharedTreeUri()) == null
+        ) {
+            return@withContext absent("未选择模型存储位置")
+        }
         val library = openLibrary() ?: return@withContext absent("共享库不可用")
         try {
             val state = runCatching { library.query(ShelfModelCatalog.ref) }.getOrNull()
@@ -119,6 +126,11 @@ class ShelfModelInspector(
     }
 
     override suspend fun verify(): ModelVerification = withContext(Dispatchers.IO) {
+        if (storageStore.mode() == ModelStorageMode.UNSET ||
+            resolveStorageSelection(storageStore.mode(), storageStore.sharedTreeUri()) == null
+        ) {
+            return@withContext ModelVerification.Failed("未选择模型存储位置")
+        }
         val library = openLibrary() ?: return@withContext ModelVerification.Failed("共享库不可用")
         var actual: String? = null
         val millis = measureTimeMillis {

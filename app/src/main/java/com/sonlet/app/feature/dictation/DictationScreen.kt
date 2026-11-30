@@ -97,7 +97,7 @@ import java.util.Locale
 fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showModelSettings by remember { mutableStateOf(false) }
-    var storagePromptDismissed by remember { mutableStateOf(false) }
+    var storageDialogVisible by remember { mutableStateOf(false) }
     val modelInspection = viewModel.modelSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberMicPermissionState()
@@ -290,17 +290,24 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
             )
         }
     }
-    if (installState is ModelInstallState.NeedsStorage && !storagePromptDismissed) {
+    if (storageDialogVisible || installState is ModelInstallState.NeedsStorage) {
         com.sonlet.app.feature.settings.ModelStorageDialog(
             onChooseShared = {
+                storageDialogVisible = false
                 // 默认落在 Documents/ModelLibrary;没有 externalstorage 提供方时退回默认位置
                 val initial = runCatching {
                     com.sonlet.app.asr.model.SuggestedModelDirectory.documentUri()
                 }.getOrNull()
                 pickModelDirectory.launch(initial)
             },
-            onChoosePrivate = viewModel::choosePrivateStorage,
-            onDismiss = { storagePromptDismissed = true },
+            onChoosePrivate = {
+                storageDialogVisible = false
+                viewModel.choosePrivateStorage()
+            },
+            onDismiss = {
+                storageDialogVisible = false
+                viewModel.dismissStorageChoice()
+            },
         )
     }
 
@@ -311,7 +318,13 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
             inspection = settings.inspection,
             verifying = settings.verifying,
             verification = settings.verification,
+            storage = settings.storage,
+            hasSharedTree = settings.hasSharedTree,
             onVerify = viewModel::verifyModelFiles,
+            onChangeStorage = {
+                showModelSettings = false
+                storageDialogVisible = true
+            },
             onDismiss = { showModelSettings = false },
         )
     }

@@ -19,6 +19,7 @@ import com.sonlet.app.asr.model.ModelLocationResult
 import com.sonlet.app.asr.model.ModelLocator
 import com.sonlet.app.asr.model.ModelVerification
 import com.sonlet.app.asr.model.ShelfModelInspector
+import com.sonlet.app.asr.model.ModelStorageMode
 import com.sonlet.app.asr.model.ShelfModelLocator
 import com.sonlet.app.asr.sherpa.SherpaEngineFactory
 import com.sonlet.app.audio.capture.CaptureOptions
@@ -89,6 +90,9 @@ class DictationViewModel @JvmOverloads constructor(
         val inspection: ModelInspection? = null,
         val verifying: Boolean = false,
         val verification: ModelVerification? = null,
+        /** managed 下的存储选择;bundled 恒为 null */
+        val storage: ModelStorageMode? = null,
+        val hasSharedTree: Boolean = false,
     )
 
     private val _modelSettings = MutableStateFlow(ModelSettingsUi())
@@ -259,6 +263,13 @@ class DictationViewModel @JvmOverloads constructor(
         installModel()
     }
 
+    /** 用户关掉存储选择框:把安装态退回 Idle,下次点「下载模型」会重新问 */
+    fun dismissStorageChoice() {
+        if (_modelInstall.value is ModelInstallState.NeedsStorage) {
+            _modelInstall.value = ModelInstallState.Idle
+        }
+    }
+
     fun dismissError() = controller.dispatch(DictationCommand.DismissError)
 
     fun onAppBackgrounded() = controller.dispatch(DictationCommand.AppBackgrounded)
@@ -327,7 +338,12 @@ class DictationViewModel @JvmOverloads constructor(
         modelSettingsJob?.cancel()
         modelSettingsJob = viewModelScope.launch {
             val inspection = runCatching { modelInspector.inspect() }.getOrNull()
-            _modelSettings.value = ModelSettingsUi(inspection = inspection)
+            val managed = BuildConfig.MODEL_DISTRIBUTION == "managed"
+            _modelSettings.value = ModelSettingsUi(
+                inspection = inspection,
+                storage = if (managed) modelStorageStore.mode() else null,
+                hasSharedTree = managed && !modelStorageStore.sharedTreeUri().isNullOrBlank(),
+            )
         }
     }
 

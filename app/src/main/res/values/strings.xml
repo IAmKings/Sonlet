@@ -108,4 +108,9 @@
     <string name="storage_choice_message">共享目录只存一份模型,其他应用也能用;仅本应用则不共享,但同样不占安装包体积。</string>
     <string name="storage_choice_shared">选择共享文件夹</string>
     <string name="storage_choice_private">仅本应用</string>
+    <string name="settings_storage">存储位置</string>
+    <string name="settings_storage_change">更改</string>
+    <string name="storage_shared_label">共享目录</string>
+    <string name="storage_private_label">仅本应用</string>
+    <string name="storage_unset_label">未选择</string>
 </resources>

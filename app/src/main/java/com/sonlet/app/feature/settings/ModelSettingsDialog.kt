@@ -23,6 +23,7 @@ import androidx.compose.ui.window.Dialog
 import com.sonlet.app.R
 import com.sonlet.app.asr.model.ModelDistribution
 import com.sonlet.app.asr.model.ModelInspection
+import com.sonlet.app.asr.model.ModelStorageMode
 import com.sonlet.app.asr.model.ModelVerification
 
 /**
@@ -36,7 +37,10 @@ internal fun ModelSettingsDialog(
     inspection: ModelInspection?,
     verifying: Boolean,
     verification: ModelVerification?,
+    storage: ModelStorageMode? = null,
+    hasSharedTree: Boolean = false,
     onVerify: () -> Unit,
+    onChangeStorage: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -63,7 +67,12 @@ internal fun ModelSettingsDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    ModelRows(inspection)
+                    ModelRows(
+                        inspection = inspection,
+                        storage = storage,
+                        hasSharedTree = hasSharedTree,
+                        onChangeStorage = onChangeStorage,
+                    )
                 }
                 when {
                     verifying -> Row(
@@ -101,7 +110,12 @@ internal fun ModelSettingsDialog(
 }
 
 @Composable
-private fun ModelRows(inspection: ModelInspection) {
+private fun ModelRows(
+    inspection: ModelInspection,
+    storage: ModelStorageMode?,
+    hasSharedTree: Boolean,
+    onChangeStorage: () -> Unit,
+) {
     SettingRow(
         label = stringResource(R.string.settings_distribution),
         value = when (inspection.distribution) {
@@ -116,7 +130,33 @@ private fun ModelRows(inspection: ModelInspection) {
         }
         is ModelInspection.Absent -> SettingRow(stringResource(R.string.settings_size), inspection.reason)
     }
+    if (storage != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SettingRow(
+                stringResource(R.string.settings_storage),
+                storageLabel(storage, hasSharedTree),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onChangeStorage) {
+                Text(stringResource(R.string.settings_storage_change))
+            }
+        }
+    }
 }
+
+@Composable
+private fun storageLabel(storage: ModelStorageMode, hasSharedTree: Boolean): String =
+    when (storage) {
+        ModelStorageMode.PRIVATE -> stringResource(R.string.storage_private_label)
+        ModelStorageMode.SHARED ->
+            if (hasSharedTree) stringResource(R.string.storage_shared_label)
+            else stringResource(R.string.storage_unset_label)
+        ModelStorageMode.UNSET -> stringResource(R.string.storage_unset_label)
+    }
 
 @Composable
 private fun verificationText(result: ModelVerification): String = when (result) {
@@ -126,9 +166,9 @@ private fun verificationText(result: ModelVerification): String = when (result) 
 }
 
 @Composable
-private fun SettingRow(label: String, value: String) {
+private fun SettingRow(label: String, value: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -138,13 +178,14 @@ private fun SettingRow(label: String, value: String) {
         )
         Text(
             text = value,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
 
 /** 239233841 → "228.1 MB"(1024 进制,保留一位小数) */
 internal fun formatBytes(bytes: Long): String {
