@@ -58,13 +58,6 @@ internal fun resolveStorageSelection(
     ModelStorageMode.UNSET -> StorageSelection.Auto
 }
 
-/** 提示文案用:当前选择的可读描述 */
-internal fun ModelStorageMode.describe(hasSharedUri: Boolean): String = when (this) {
-    ModelStorageMode.PRIVATE -> "仅本应用"
-    ModelStorageMode.SHARED -> if (hasSharedUri) "共享目录" else "未选择"
-    ModelStorageMode.UNSET -> "未选择"
-}
-
 class SharedPreferencesModelStorageStore(context: Context) : ModelStorageStore {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 

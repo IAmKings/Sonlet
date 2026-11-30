@@ -31,12 +31,4 @@ class ModelStorageTest {
         assertNull(resolveStorageSelection(ModelStorageMode.SHARED, null))
         assertNull(resolveStorageSelection(ModelStorageMode.SHARED, "  "))
     }
-
-    @Test
-    fun describeReflectsState() {
-        assertEquals("仅本应用", ModelStorageMode.PRIVATE.describe(hasSharedUri = false))
-        assertEquals("共享目录", ModelStorageMode.SHARED.describe(hasSharedUri = true))
-        assertEquals("未选择", ModelStorageMode.SHARED.describe(hasSharedUri = false))
-        assertEquals("未选择", ModelStorageMode.UNSET.describe(hasSharedUri = false))
-    }
 }
