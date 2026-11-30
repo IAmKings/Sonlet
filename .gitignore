@@ -20,7 +20,6 @@
 __pycache__/
 
 # 模型二进制不入库:由 scripts/fetch_model.sh 校验下载(PRD §11)
-/app/src/main/assets/sensevoice/
 /app/src/bundled/assets/sensevoice/
 /cache/
 

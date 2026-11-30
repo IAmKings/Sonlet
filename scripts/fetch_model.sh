@@ -7,8 +7,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CACHE_DIR="${REPO_ROOT}/.cache/downloads"
 MODEL_DIR="${REPO_ROOT}/app/src/bundled/assets/sensevoice"
-# tokens.txt 两个变体都要用(managed 不含模型权重),单独放 main assets
-TOKENS_DIR="${REPO_ROOT}/app/src/main/assets/sensevoice"
+# tokens.txt 只在 bundled 变体的 assets 里(managed 从模型包内取 tokens)
+TOKENS_DIR="${MODEL_DIR}"
 TEST_WAV_DIR="${REPO_ROOT}/app/src/androidTest/assets/test_wavs"
 
 ARCHIVE_NAME="sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2"
