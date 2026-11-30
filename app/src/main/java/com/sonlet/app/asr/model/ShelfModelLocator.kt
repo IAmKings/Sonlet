@@ -69,7 +69,10 @@ class ShelfModelLocator(
     }
 
     /** 触发一次下载/校验;返回可用的位置或需要继续下载 */
-    suspend fun ensureModel(onProgress: (Float) -> Unit = {}): ModelLocationResult {
+    suspend fun ensureModel(
+        onProgress: (Float) -> Unit = {},
+        allowMeteredNetwork: Boolean = false,
+    ): ModelLocationResult {
         if (!ShelfModelCatalog.isConfigured) {
             return ModelLocationResult.Failed("模型包尚未发布")
         }
@@ -82,7 +85,7 @@ class ShelfModelLocator(
                     ShelfModelCatalog.MANIFEST_URL,
                     ShelfModelCatalog.PACKAGE_DIGEST,
                 ),
-                TransferPolicy(allowMeteredNetwork = false),
+                TransferPolicy(allowMeteredNetwork = allowMeteredNetwork),
                 com.modelshelf.sdk.TransferControl(),
                 { progress -> onProgress(progress.fraction) },
             )

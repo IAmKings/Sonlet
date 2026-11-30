@@ -225,15 +225,18 @@ class DictationViewModel @JvmOverloads constructor(
     fun retryModel() = controller.dispatch(DictationCommand.RetryModel)
 
     /** managed 变体:用户点了「下载模型」,把模型拉进共享库再重试装载 */
-    fun installModel() {
+    fun installModel(allowMeteredNetwork: Boolean = false) {
         val locator = modelLocator as? ShelfModelLocator ?: return
         if (_modelInstall.value is ModelInstallState.Downloading) return
         viewModelScope.launch {
             _modelInstall.value = ModelInstallState.Downloading(0f)
             val result = runCatching {
-                locator.ensureModel { percent ->
-                    _modelInstall.value = ModelInstallState.Downloading(percent)
-                }
+                locator.ensureModel(
+                    onProgress = { percent ->
+                        _modelInstall.value = ModelInstallState.Downloading(percent)
+                    },
+                    allowMeteredNetwork = allowMeteredNetwork,
+                )
             }.getOrElse { ModelLocationResult.Failed(it.message ?: "download failed") }
             when (result) {
                 is ModelLocationResult.Ready -> {
