@@ -82,6 +82,13 @@
     <string name="update_grant">去设置</string>
     <string name="update_retry">重试</string>
     <string name="update_failed">下载失败，请检查网络后重试。</string>
+    <string name="update_failed_network">下载失败，请检查网络后重试。</string>
+    <string name="update_failed_space">存储空间不足，清理后重试。</string>
+    <string name="update_failed_permission">需要允许安装未知来源应用后才能继续。</string>
+    <string name="update_failed_checksum">安装包校验失败，请重新下载。</string>
+    <string name="update_failed_signature">安装包与当前版本签名不一致，无法在应用内更新；请从 Release 页面手动安装。</string>
+    <string name="update_failed_install">安装未完成，请重试。</string>
+    <string name="update_failed_generic">更新失败，请稍后重试。</string>
     <string name="action_check_update">检查更新</string>
     <string name="btn_install_model">下载模型</string>
     <string name="btn_install_model_progress">正在下载 %1$d%%</string>
