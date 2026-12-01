@@ -36,12 +36,14 @@ import java.util.Locale
 @Composable
 fun UpdateDialog(
     state: UpdateUiState,
+    visible: Boolean = true,
     onUpdate: () -> Unit,
     onLater: () -> Unit,
     onRetry: () -> Unit,
     onOpenInstallPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (!visible) return
     val phase = state.phase
     val info = when (phase) {
         is UpdatePhase.Available -> phase.info
