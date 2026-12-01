@@ -7,7 +7,13 @@ import android.media.MediaRecorder.AudioSource
  */
 data class CaptureOptions(
     val sampleRate: Int = 16_000,
-    val maxDurationMs: Long = 30_000,
+    /**
+     * 单次录音上限。
+     *
+     * 5 分钟是按内存算的：16 kHz 单声道 PCM 转 FloatArray 后每秒 64 KB,
+     * 300 秒 = 19.2 MB,中端机放得下;30 分钟是 115 MB,会被 LMK 杀掉。
+     */
+    val maxDurationMs: Long = 300_000,
     val minDurationMs: Long = 300,
     val source: Int = AudioSource.VOICE_RECOGNITION,
 )

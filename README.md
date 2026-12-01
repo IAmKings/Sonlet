@@ -39,7 +39,7 @@ Sonlet 把整条链路放在端侧：
 
 ```
   16 kHz / PCM16 麦克风输入
-        │  AudioRecord，30 秒单调时钟硬上限
+        │  AudioRecord，5 分钟单调时钟硬上限
         ▼
   Silero VAD 离线分段
         │  512 样本为一窗（≈32 ms）：阈值 0.5、静音 0.6 s 断句、
@@ -159,7 +159,7 @@ dictation/core  交付（通道携带 sessionId + resultId）
 ## 已知限制
 
 - 仅 arm64-v8a；x86 模拟器只能验证构建，跑不了 JNI。
-- 单次录音上限 30 秒；超过部分不再采集，不是「截断一段长音频」。
+- 单次录音上限 5 分钟；超过部分不再采集，不是「截断一段长音频」。上限是按内存定的（300 秒 PCM 转 Float 约 19 MB）。
 - 中英混说的真实准确率尚未量化，现有数字来自合成语料。
 - 通话/蓝牙切换的音频焦点协作未做，依赖采集读取失败兜底。
 - 模型权重 Apache-2.0（ModelScope），sherpa-onnx 与 Silero 许可见 [第三方许可证清单](docs/third_party_licenses.md)。

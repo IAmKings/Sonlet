@@ -35,11 +35,12 @@ class DictationStateMachineTest {
         modelVerification: suspend () -> ModelVerificationResult = { ModelVerificationResult.Ok },
         styleProvider: () -> DictationStyle = { DictationStyle.VERBATIM },
         speechSegmenter: SpeechSegmenter? = null,
+        options: CaptureOptions = CaptureOptions(),
     ): Triple<DictationController, FakeAsrEngine, FakeAudioCapture> {
         val controller = DictationController(
             engine = engine,
             capture = capture,
-            captureOptions = CaptureOptions(),
+            captureOptions = options,
             modelVerification = modelVerification,
             scope = backgroundScope,
             styleProvider = styleProvider,
@@ -143,7 +144,7 @@ class DictationStateMachineTest {
         assertEquals(0, engine.transcribeCount.get())
     }
 
-    // ---- AC-P0-007:30 秒上限自动转写 ----
+    // ---- AC-P0-007:到上限自动转写(默认上限 5 分钟) ----
 
     @Test
     fun `max duration auto finishes with capped flag`() = runTest {
@@ -153,7 +154,7 @@ class DictationStateMachineTest {
         awaitPhase(controller, DictationPhase.READY)
         controller.dispatch(DictationCommand.Start)
         awaitPhase(controller, DictationPhase.RECORDING)
-        capture.currentDurationMsOverride = 30_000L // 达到上限
+        capture.currentDurationMsOverride = 300_000L // 达到上限
         pump(1_000)
         awaitPhase(controller, DictationPhase.READY)
         assertEquals(1, engine.transcribeCount.get())
@@ -541,7 +542,8 @@ class DictationStateMachineTest {
 
     @Test
     fun `recording stops at the deadline even when no samples arrive`() = runTest {
-        val (controller, _, capture) = newController()
+        // 默认上限 5 分钟,这里用 30 秒上限避免白推进 300 秒虚拟时间
+        val (controller, _, capture) = newController(options = CaptureOptions(maxDurationMs = 30_000))
         val events = mutableListOf<DictationEvent>()
         val collector = launch { controller.events.collect { events.add(it) } }
         awaitPhase(controller, DictationPhase.READY)
@@ -563,12 +565,13 @@ class DictationStateMachineTest {
     fun `slow trickle capture still stops at the wall clock deadline`() = runTest {
         val (controller, engine, capture) = newController(
             engine = FakeAsrEngine().apply { transcribeText = "慢速" },
+            options = CaptureOptions(maxDurationMs = 30_000),
         )
         awaitPhase(controller, DictationPhase.READY)
         controller.dispatch(DictationCommand.Start)
         awaitPhase(controller, DictationPhase.RECORDING)
 
-        // 每 10 秒才来 1 秒音频:按样本算的时长永远追不上 30 秒上限,
+        // 每 10 秒才来 1 秒音频:按样本算的时长永远追不上时长上限,
         // 只有固定墙钟截止才能收敛(复审 P1-1 的原始复现条件)
         repeat(4) { index ->
             capture.currentDurationMsOverride = (index + 1) * 1_000L
