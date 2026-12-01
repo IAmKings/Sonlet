@@ -36,8 +36,8 @@ android {
         applicationId = "com.sonlet.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = sonletVersionCode ?: 116
-        versionName = sonletVersionName ?: "0.1.16"
+        versionCode = sonletVersionCode ?: 117
+        versionName = sonletVersionName ?: "0.1.17"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 变体代号供 ModelLocator 选择模型来源(见 asr/model/ModelLocator.kt)
         buildConfigField("String", "MODEL_DISTRIBUTION", "\"$modelDistribution\"")
