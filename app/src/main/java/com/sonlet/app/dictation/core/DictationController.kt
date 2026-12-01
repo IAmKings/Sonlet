@@ -250,7 +250,7 @@ class DictationController(
                 finish.complete(Unit)
             }
             // 截止从"实际开始采集"算起,用单调时钟;不能按已采集样本量推,
-            // 否则设备慢速出样时样本量追不上墙钟,录制会越过 30 秒上限(复审 P1-1)
+            // 否则设备慢速出样时样本量追不上墙钟,录制会越过时长上限(复审 P1-1)
             val captureStartedAtMs = nowMs()
             val ticker = scope.launch {
                 while (true) {
