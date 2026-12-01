@@ -71,6 +71,8 @@ class MainActivity : ComponentActivity() {
 private fun UpdateHost() {
     val manager = remember { ReleaseKite.manager }
     val state by manager.state.collectAsStateWithLifecycle()
+    val contextForPrefs = LocalContext.current
+    val updatePrefs = remember(contextForPrefs) { com.sonlet.app.feature.update.UpdatePrefs(contextForPrefs) }
     val context = LocalContext.current
     // 资源值在组合期取,避免 LocalContext 拿到的 Configuration 过期
     val upToDateMessage = stringResource(R.string.update_up_to_date)
@@ -96,16 +98,30 @@ private fun UpdateHost() {
         if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
-    LaunchedEffect(manager) { manager.onAppEntered() }
+    // 冷启动且过了窗口才自动查;每次启动都查会让用户反复看到同一个提示
+    LaunchedEffect(manager) {
+        if (updatePrefs.shouldAutoCheck()) {
+            updatePrefs.markChecked()
+            manager.onAppEntered()
+        } else {
+            manager.onAppResumed()
+        }
+    }
     LifecycleResumeEffect(manager) {
         manager.onAppResumed()
         onPauseOrDispose { }
     }
 
+    val availableVersion = (state.phase as? UpdatePhase.Available)?.info?.versionName
     UpdateDialog(
         state = state,
+        // 同一版本用户按过「稍后」就不再自动弹,换新版本才重新提示
+        visible = availableVersion == null || !updatePrefs.isDismissed(availableVersion),
         onUpdate = { manager.startDownload() },
-        onLater = { manager.dismiss() },
+        onLater = {
+            availableVersion?.let(updatePrefs::dismiss)
+            manager.dismiss()
+        },
         onRetry = { manager.retry() },
         onOpenInstallPermission = { manager.openInstallPermissionSettings() },
     )
