@@ -6,19 +6,34 @@
 
 ## 工程结构
 
-单 Gradle app 模块（`com.sonlet.app`），按 PRD §7.2 分包：
+三个 Gradle 模块，边界按「能不能脱离 Android 运行」切：
 
 ```
-app/src/main/java/com/sonlet/app/
+voiceinput-api/     零 Android UI 依赖的契约层
+  dictation/core/   DictationController、会话守卫、文本后处理、草稿
+  audio/capture/    AudioCapture 接口与数据类
+  audio/vad/        SpeechSegmenter 接口
   asr/api/          AsrEngine 抽象、结果与错误契约
-  asr/sherpa/       sherpa-onnx 引擎实现与模型仓库校验
+  asr/model/        ModelLocation / ModelLocator / ModelInspector 契约
+
+voiceinput-engine/  依赖 native 与 Android API 的实现层
+  com/k2fsa/sherpa/ sherpa-onnx Kotlin 绑定(随库)
+  jniLibs/          libsherpa-onnx-jni.so / libonnxruntime.so(仅 arm64-v8a)
   audio/capture/    AudioRecord 采集、路由中断观察
   audio/vad/        Silero VAD 离线分段
-  dictation/core/   听写状态机、会话守卫、文本后处理、插入策略、草稿
+  asr/sherpa/       SenseVoice 引擎实现与模型摘要校验
+  asr/model/        AssetModelLocator、随包模型体检
+
+app/                宿主:UI、Compose、更新、ModelShelf 集成
   feature/dictation/ Compose 编辑页、ViewModel、权限交互
-  feature/update/   应用内更新弹窗与日志
-  ui/theme/         设计规范映射的 Material 3 主题
+  feature/settings/  模型设置面板
+  feature/update/    应用内更新弹窗、节流与日志
+  dictation/core/    TextInsertionPolicy(依赖 Compose)、DraftKeeper、TextMetrics
+  ui/theme/          设计规范映射的 Material 3 主题
 ```
+
+`api` 不允许依赖 Compose/View/资源；`engine` 通过 `api(project(":voiceinput-api"))` 暴露契约。
+M0 只搬移不改行为，M1 起把 `DictationController` 收成 internal 并用 `VoiceInputSession` 包装。
 
 ## 环境要求
 
