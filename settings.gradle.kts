@@ -26,3 +26,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sonlet"
 include(":app")
+include(":voiceinput-api")
+include(":voiceinput-engine")

@@ -118,6 +118,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":voiceinput-api"))
+    implementation(project(":voiceinput-engine"))
     implementation(libs.androidx.core.ktx)
     implementation("com.github.IAmKings.ReleaseKite:releasekite:v0.1.0")
     // ModelShelf 共享模型库(二进制入库,校验见 scripts/verify_shelf_libs.sh)

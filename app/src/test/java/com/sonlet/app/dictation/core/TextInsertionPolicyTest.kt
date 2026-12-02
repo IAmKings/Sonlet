@@ -161,29 +161,29 @@ class TextInsertionPolicyTest {
     @Test
     fun `joinTranscripts applies adjacency spacing rules`() {
         // 汉字↔汉字:无空格
-        assertEquals("我。我", TextInsertionPolicy.joinTranscripts("我。", "我"))
+        assertEquals("我。我", TranscriptText.join("我。", "我"))
         // 拉丁↔拉丁:一个空格
-        assertEquals("hello world", TextInsertionPolicy.joinTranscripts("hello", "world"))
+        assertEquals("hello world", TranscriptText.join("hello", "world"))
         // 汉字↔拉丁:一个空格
-        assertEquals("今天 nice", TextInsertionPolicy.joinTranscripts("今天", "nice"))
+        assertEquals("今天 nice", TranscriptText.join("今天", "nice"))
     }
 
     @Test
     fun `english sentence boundary gets a space`() {
-        assertEquals("Hello. World", TextInsertionPolicy.joinTranscripts("Hello.", "World"))
-        assertEquals("真的吗? 是的", TextInsertionPolicy.joinTranscripts("真的吗?", "是的"))
+        assertEquals("Hello. World", TranscriptText.join("Hello.", "World"))
+        assertEquals("真的吗? 是的", TranscriptText.join("真的吗?", "是的"))
     }
 
     @Test
     fun `decimal and version numbers are not split`() {
-        assertEquals("3.5", TextInsertionPolicy.joinTranscripts("3.", "5"))
-        assertEquals("版本 1.2", TextInsertionPolicy.joinTranscripts("版本 1.", "2"))
+        assertEquals("3.5", TranscriptText.join("3.", "5"))
+        assertEquals("版本 1.2", TranscriptText.join("版本 1.", "2"))
     }
 
     @Test
     fun `chinese sentence punctuation only gaps before latin`() {
-        assertEquals("你好。世界", TextInsertionPolicy.joinTranscripts("你好。", "世界"))
-        assertEquals("你好。 World", TextInsertionPolicy.joinTranscripts("你好。", "World"))
+        assertEquals("你好。世界", TranscriptText.join("你好。", "世界"))
+        assertEquals("你好。 World", TranscriptText.join("你好。", "World"))
     }
 
     @Test
@@ -194,8 +194,8 @@ class TextInsertionPolicyTest {
 
     @Test
     fun `joinTranscripts passes through empty sides`() {
-        assertEquals("只有一段", TextInsertionPolicy.joinTranscripts("", "只有一段"))
-        assertEquals("只有一段", TextInsertionPolicy.joinTranscripts("只有一段", ""))
-        assertEquals("", TextInsertionPolicy.joinTranscripts("", ""))
+        assertEquals("只有一段", TranscriptText.join("", "只有一段"))
+        assertEquals("只有一段", TranscriptText.join("只有一段", ""))
+        assertEquals("", TranscriptText.join("", ""))
     }
 }

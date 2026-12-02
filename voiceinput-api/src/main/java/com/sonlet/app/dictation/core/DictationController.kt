@@ -346,7 +346,7 @@ class DictationController(
         for (segment in segments) {
             if (!guard.canDeliver(sessionId)) return
             val part = engine.transcribe(sessionId, segment, captureOptions.sampleRate)
-            joined = TextInsertionPolicy.joinTranscripts(joined, part.text)
+            joined = TranscriptText.join(joined, part.text)
             lastResultId = part.resultId
         }
         val processed = processor.process(joined, styleProvider())
