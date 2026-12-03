@@ -52,11 +52,11 @@ enum class DictationErrorCode {
 }
 
 /** 模型类错误(PRD §10.4):可由"重试加载模型"恢复;UI 与状态机共用同一判定 */
-internal fun DictationErrorCode?.isModelError(): Boolean = this == DictationErrorCode.MODEL_NOT_FOUND ||
+fun DictationErrorCode?.isModelError(): Boolean = this == DictationErrorCode.MODEL_NOT_FOUND ||
     this == DictationErrorCode.MODEL_CORRUPTED ||
     this == DictationErrorCode.MODEL_LOAD_FAILED
 
-internal fun DictationErrorCode?.canRetrySession(): Boolean = when (this) {
+fun DictationErrorCode?.canRetrySession(): Boolean = when (this) {
     DictationErrorCode.MIC_BUSY, DictationErrorCode.AUDIO_INIT_FAILED,
     DictationErrorCode.AUDIO_READ_FAILED, DictationErrorCode.ASR_DECODE_FAILED,
     -> true

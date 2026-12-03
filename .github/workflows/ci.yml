@@ -74,7 +74,9 @@ jobs:
 
   dependency-submission:
     name: 依赖图谱上报
-    if: github.event_name == 'push'
+    # 图谱按 main 的依赖树更新,所以默认只在 push 时跑;
+    # workflow_dispatch 也放行,便于手动验证这条链路本身出了问题没有
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -101,6 +103,8 @@ jobs:
 
   dependency-review:
     name: 依赖安全审查
+    # 只能在 pull_request 上下文运行:它要读 PR 的 base/head 比依赖差异,
+    # 没有 PR 时不存在可比较的两棵树
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:

@@ -74,59 +74,13 @@ object TextInsertionPolicy {
     private fun needsSpaceBefore(prefix: String, transcript: String): Boolean {
         if (prefix.isEmpty()) return false
         if (prefix.last().isWhitespace()) return false
-        return spacingBetween(prefix.last(), transcript.first()) || sentenceGap(prefix, transcript)
+        return TranscriptText.spacingBetween(prefix.last(), transcript.first()) || TranscriptText.sentenceGap(prefix, transcript)
     }
 
     private fun needsSpaceAfter(transcript: String, suffix: String): Boolean {
         if (suffix.isEmpty()) return false
         if (suffix.first().isWhitespace()) return false
-        return spacingBetween(transcript.last(), suffix.first()) || sentenceGap(transcript, suffix)
+        return TranscriptText.spacingBetween(transcript.last(), suffix.first()) || TranscriptText.sentenceGap(transcript, suffix)
     }
 
-    /**
-     * 句界是否需要空格(仅看 [before] 末字符与 [after] 首字符):
-     * - 英文句末标点 `.!?`:后接文字字符时补空格;`3.` + `5` 这类小数/版本号不补
-     * - 中文句末标点 `。！？`:只在后接拉丁字母或数字时补空格
-     */
-    private fun sentenceGap(before: String, after: String): Boolean {
-        val prev = before.last()
-        val next = after.first()
-        return when (prev) {
-            '.', '!', '?' -> {
-                val decimal = prev == '.' &&
-                    before.getOrNull(before.length - 2)?.isDigit() == true &&
-                    next.isDigit()
-                !decimal && (next.isLatinLetterOrDigit() || next.isHanIdeograph())
-            }
-            '。', '！', '？' -> next.isLatinLetterOrDigit()
-            else -> false
-        }
-    }
-
-    /**
-     * 两字符邻接处是否需要一个空格(P1 分段拼接与插入共用):
-     * 汉字↔汉字不加;至少一方为拉丁且双方均为文字字符时加;标点不加。
-     */
-    internal fun spacingBetween(prev: Char, next: Char): Boolean {
-        val prevLatin = prev.isLatinLetterOrDigit()
-        val nextLatin = next.isLatinLetterOrDigit()
-        val prevHan = prev.isHanIdeograph()
-        val nextHan = next.isHanIdeograph()
-        return when {
-            prevHan && nextHan -> false
-            (prevLatin || prevHan) && (nextLatin || nextHan) -> true
-            else -> false
-        }
-    }
-
-    /** P1 分段转写结果拼接(FR-106):按邻接空格规则连接,忽略空段 */
-    fun joinTranscripts(a: String, b: String): String {
-        if (a.isEmpty()) return b
-        if (b.isEmpty()) return a
-        val space = spacingBetween(a.last(), b.first()) || sentenceGap(a, b)
-        return if (space) "$a $b" else a + b
-    }
-
-    private fun Char.isLatinLetterOrDigit(): Boolean =
-        (this in 'a'..'z') || (this in 'A'..'Z') || (this in '0'..'9')
 }
