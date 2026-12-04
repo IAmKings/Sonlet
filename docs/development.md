@@ -37,7 +37,25 @@ M0 只搬移不改行为，M1 起把 `DictationController` 收成 internal 并�
 
 ## 语音输入 SDK(0.x,接口未冻结)
 
-`voiceinput-api` + `voiceinput-engine` 两个模块给宿主接入用,模型由宿主提供、SDK 不自带。
+`voiceinput-api` + `voiceinput-engine` + `voiceinput-modelshelf` 三个模块给宿主接入用,模型由宿主提供、SDK 不自带。
+### 依赖坐标(JitPack)
+
+```kotlin
+repositories { maven("https://jitpack.io") }
+
+dependencies {
+    // 只用推理与采集
+    implementation("com.github.IAmKings.Sonlet:voiceinput-engine:voiceinput-0.1.1")
+    // 需要共享模型库再引这一行(会带 ModelShelf SDK)
+    implementation("com.github.IAmKings.Sonlet:voiceinput-modelshelf:voiceinput-0.1.1")
+}
+```
+
+坐标格式是 `com.github.IAmKings.Sonlet:<模块>:<tag>`:版本就是 tag 名(`voiceinput-0.1.1`),不是 `0.1.1`。`voiceinput-api` 会作为传递依赖自动带入。
+
+JitPack 按 tag 缓存构建结果,配置改错后**必须换新 tag**才会重建;仓库里的 `jitpack.yml` 负责删掉本地 JBR 路径并跑 `publishToMavenLocal`。
+
+
 
 ```kotlin
 val session = VoiceInput.open(

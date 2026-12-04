@@ -164,6 +164,16 @@ dictation/core  交付（通道携带 sessionId + resultId）
 - 通话/蓝牙切换的音频焦点协作未做，依赖采集读取失败兜底。
 - 模型权重 Apache-2.0（ModelScope），sherpa-onnx 与 Silero 许可见 [第三方许可证清单](docs/third_party_licenses.md)。
 
+## 给其他应用的 SDK
+
+听写链路已拆成可复用模块,不依赖界面:
+
+```kotlin
+implementation("com.github.IAmKings.Sonlet:voiceinput-engine:voiceinput-0.1.1")
+```
+
+模型由宿主自己提供(自带或接 ModelShelf),SDK 不带权重。用法与坐标见 [开发文档](docs/development.md#语音输入-sdk0x接口未冻结)。
+
 ## 文档
 
 - [0.1.11 内测说明](docs/beta_test_guide.md)
