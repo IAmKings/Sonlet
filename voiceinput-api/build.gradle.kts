@@ -25,6 +25,8 @@ dependencies {
     // 只为让 Compose 编译器生成 $stable;运行期由宿主模块提供,不传递给使用方
     compileOnly(platform(libs.androidx.compose.bom))
     compileOnly("androidx.compose.runtime:runtime")
+    testCompileOnly(platform(libs.androidx.compose.bom))
+    testCompileOnly("androidx.compose.runtime:runtime")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
