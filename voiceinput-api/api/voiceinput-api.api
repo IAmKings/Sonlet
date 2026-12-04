@@ -405,6 +405,13 @@ public final class com.sonlet.voiceinput.VoiceInputErrorKt {
   public static final com.sonlet.voiceinput.VoiceInputError startBlockedReason(boolean, boolean, boolean);
 }
 
+public interface com.sonlet.voiceinput.VoiceInputEvent {
+}
+
+public final class com.sonlet.voiceinput.VoiceInputEventKt {
+  public static final com.sonlet.voiceinput.VoiceInputEvent toVoiceInputEvent(com.sonlet.app.dictation.core.DictationEvent);
+}
+
 public final class com.sonlet.voiceinput.VoiceInputPhase extends java.lang.Enum<com.sonlet.voiceinput.VoiceInputPhase> {
   public static final com.sonlet.voiceinput.VoiceInputPhase PREPARING;
   public static final com.sonlet.voiceinput.VoiceInputPhase READY;
@@ -421,10 +428,16 @@ public final class com.sonlet.voiceinput.VoiceInputPhase extends java.lang.Enum<
 public interface com.sonlet.voiceinput.VoiceInputSession {
   public abstract kotlinx.coroutines.flow.StateFlow<com.sonlet.voiceinput.VoiceInputState> getState();
   public abstract kotlinx.coroutines.flow.Flow<com.sonlet.voiceinput.VoiceResult> getResults();
+  public abstract kotlinx.coroutines.flow.Flow<com.sonlet.voiceinput.VoiceInputEvent> getEvents();
   public abstract com.sonlet.voiceinput.VoiceInputError canStart();
   public abstract void start();
   public abstract void finish();
   public abstract void cancel();
+  public abstract void setStyle(com.sonlet.app.dictation.core.DictationStyle);
+  public abstract void retryModel();
+  public abstract void dismissError();
+  public abstract void onAppBackgrounded();
+  public abstract void onAudioRouteInterrupted();
   public abstract void release();
 }
 

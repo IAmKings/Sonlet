@@ -15,6 +15,7 @@ import com.sonlet.app.audio.capture.PcmAudioRecorder
 import com.sonlet.app.audio.vad.SileroVoiceSegmenter
 import com.sonlet.app.dictation.core.DictationCommand
 import com.sonlet.app.dictation.core.DictationController
+import com.sonlet.app.dictation.core.DictationStyle
 import com.sonlet.app.dictation.core.ModelVerificationResult
 import com.sonlet.app.dictation.core.VerbatimTranscriptProcessor
 import kotlinx.coroutines.CoroutineScope
@@ -73,7 +74,7 @@ internal class VoiceInputSessionImpl(
         modelVerification = { ModelVerificationResult.Ok },
         processor = VerbatimTranscriptProcessor(),
         scope = scope,
-        styleProvider = { config.style },
+        styleProvider = { style },
         speechSegmenter = segmenter,
         errorLogger = { throwable -> Log.w(tag, "会话异常", throwable) },
         nowMs = { SystemClock.elapsedRealtime() },
@@ -81,6 +82,9 @@ internal class VoiceInputSessionImpl(
 
     @Volatile
     private var released = false
+
+    @Volatile
+    private var style: DictationStyle = config.style
 
     override val state: StateFlow<VoiceInputState> = controller.state
         .map { it.toVoiceInputState() }
@@ -95,7 +99,7 @@ internal class VoiceInputSessionImpl(
                     resultId = event.resultId,
                     text = event.text,
                     original = event.original,
-                    style = config.style,
+                    style = style,
                     durationMs = controller.state.value.durationMs,
                 ),
             )
@@ -106,6 +110,16 @@ internal class VoiceInputSessionImpl(
 
     init {
         controller.start()
+    }
+
+    override val events: Flow<VoiceInputEvent> = flow {
+        controller.events.collect { event ->
+            event.toVoiceInputEvent()?.let { emit(it) }
+        }
+    }
+
+    override fun setStyle(style: DictationStyle) {
+        this.style = style
     }
 
     override fun canStart(): VoiceInputError? = checkStartable()
@@ -130,6 +144,22 @@ internal class VoiceInputSessionImpl(
     override fun cancel() {
         if (released) return
         controller.dispatch(DictationCommand.Cancel)
+    }
+
+    override fun retryModel() {
+        if (!released) controller.dispatch(DictationCommand.RetryModel)
+    }
+
+    override fun dismissError() {
+        if (!released) controller.dispatch(DictationCommand.DismissError)
+    }
+
+    override fun onAppBackgrounded() {
+        if (!released) controller.dispatch(DictationCommand.AppBackgrounded)
+    }
+
+    override fun onAudioRouteInterrupted() {
+        if (!released) controller.dispatch(DictationCommand.AudioRouteInterrupted)
     }
 
     override fun release() {
