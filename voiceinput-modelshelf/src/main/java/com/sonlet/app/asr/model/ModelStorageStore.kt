@@ -35,7 +35,7 @@ interface ModelStorageStore {
  * 且 Android 10 起应用拿不到任意绝对路径的读写权。这里拼的 document URI 只用于
  * `ACTION_OPEN_DOCUMENT_TREE` 的 `EXTRA_INITIAL_URI`,让选择器一打开就停在那儿。
  */
-internal object SuggestedModelDirectory {
+object SuggestedModelDirectory {
     /** externalstorage 提供方的 authority,系统自带 */
     const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
 
