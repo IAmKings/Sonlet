@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.k2fsa.sherpa.onnx.WaveReader
 import com.sonlet.app.asr.eval.TextMetrics
+import com.sonlet.app.asr.model.AssetModelLocator
 import com.sonlet.app.asr.sherpa.ModelInstallStatus
 import com.sonlet.app.asr.sherpa.ModelRepository
 import com.sonlet.app.asr.sherpa.SherpaEngineFactory
@@ -57,7 +58,7 @@ class AsrAccuracyEvalTest {
         }
         val repo = ModelRepository(appContext.assets)
         assertTrue("模型应就绪", repo.verify() is ModelInstallStatus.Ready)
-        val engine = SherpaEngineFactory.create(appContext.assets)
+        val engine = SherpaEngineFactory.create(appContext.assets, AssetModelLocator())
         val results = mutableListOf<SampleResult>()
         try {
             engine.prepare()

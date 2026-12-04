@@ -22,6 +22,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sonlet.app.dictation.core.DictationPhase
+import com.sonlet.app.feature.dictation.ModelInstallState
 import com.sonlet.app.dictation.core.DictationUiState
 import com.sonlet.app.ui.theme.SonletTheme
 import org.junit.Assert.assertEquals
@@ -197,6 +198,9 @@ class VoiceActionRowGestureTest {
                                 phase.value = DictationPhase.STARTING
                             }
                         },
+                        installState = ModelInstallState.Idle,
+                        onInstallModel = {},
+                        onInstallModelMetered = {},
                         onFinish = { events += EVENT_FINISH },
                         onCancel = { events += EVENT_CANCEL },
                         onRetryModel = {},
@@ -229,6 +233,9 @@ class VoiceActionRowGestureTest {
                             events += EVENT_START
                             phase.value = DictationPhase.RECORDING
                         },
+                        installState = ModelInstallState.Idle,
+                        onInstallModel = {},
+                        onInstallModelMetered = {},
                         onFinish = { events += EVENT_FINISH },
                         onCancel = { events += EVENT_CANCEL },
                         onRetryModel = {},
