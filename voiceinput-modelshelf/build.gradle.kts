@@ -1,9 +1,14 @@
 // ModelShelf 适配层:只在这里依赖 ModelShelf SDK,不想用共享模型库的宿主可以不引这个模块
 plugins {
     id("com.android.library")
+    `maven-publish`
 }
 
 android {
+    publishing {
+        singleVariant("release")
+    }
+
     namespace = "com.sonlet.voiceinput.modelshelf"
     compileSdk = 37
     compileSdkMinor = 1
@@ -31,4 +36,17 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// JitPack 用 group/version + maven-publish 产出坐标:
+// com.github.IAmKings.Sonlet:<module>:<version>
+group = "com.github.IAmKings.Sonlet"
+version = providers.gradleProperty("voiceinputVersion").getOrElse("0.1.0-SNAPSHOT")
+
+publishing {
+    publications {
+        create<MavenPublication>("release") {
+            afterEvaluate { from(components["release"]) }
+        }
+    }
 }

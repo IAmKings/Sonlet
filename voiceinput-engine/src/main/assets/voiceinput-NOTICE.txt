@@ -1,0 +1,13 @@
+voiceinput-engine 第三方组件
+
+sherpa-onnx (含 ONNX Runtime)
+  许可: Apache License 2.0
+  说明: 端侧推理运行时,以 JNI + arm64-v8a 动态库形式随包分发
+  全文: 见 Sonlet 仓库 docs/licenses/ 下的 Apache-2.0 文本
+
+Silero VAD
+  许可: MIT
+  说明: 语音活动检测模型 silero_vad.onnx 与推理胶水代码
+  全文: 见 Sonlet 仓库 docs/licenses/ 下的 Silero 许可文本
+
+SenseVoice 权重不随 SDK 分发,由宿主的 ModelProvider 提供。
