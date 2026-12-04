@@ -3,6 +3,7 @@ package com.sonlet.app.asr.sherpa
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.k2fsa.sherpa.onnx.WaveReader
+import com.sonlet.app.asr.model.AssetModelLocator
 import com.sonlet.app.asr.api.AsrEngineException
 import com.sonlet.app.asr.api.AsrErrorCode
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,7 @@ class SherpaEngineInstrumentedTest {
         val status = repo.verify()
         assertTrue("模型应为 Ready: $status", status is ModelInstallStatus.Ready)
 
-        val engine = SherpaEngineFactory.create(appContext.assets)
+        val engine = SherpaEngineFactory.create(appContext.assets, AssetModelLocator())
         assertFalse(engine.isReady)
         engine.prepare()
         assertTrue(engine.isReady)
@@ -53,7 +54,7 @@ class SherpaEngineInstrumentedTest {
 
     @Test
     fun sampleRateMismatchThrowsUnsupported() = runBlocking {
-        val engine = SherpaEngineFactory.create(appContext.assets)
+        val engine = SherpaEngineFactory.create(appContext.assets, AssetModelLocator())
         engine.prepare()
         try {
             val thrown = runCatching {
@@ -69,7 +70,7 @@ class SherpaEngineInstrumentedTest {
 
     @Test
     fun transcribeAfterReleaseThrowsEngineReleased() = runBlocking {
-        val engine = SherpaEngineFactory.create(appContext.assets)
+        val engine = SherpaEngineFactory.create(appContext.assets, AssetModelLocator())
         engine.prepare()
         engine.release()
         val thrown = runCatching {
@@ -83,7 +84,7 @@ class SherpaEngineInstrumentedTest {
 
     @Test
     fun concurrentTranscribesSerializeWithoutCrash() = runBlocking {
-        val engine = SherpaEngineFactory.create(appContext.assets)
+        val engine = SherpaEngineFactory.create(appContext.assets, AssetModelLocator())
         engine.prepare()
         try {
             val wave = WaveReader.readWave(
@@ -102,7 +103,7 @@ class SherpaEngineInstrumentedTest {
 
     @Test
     fun repeatedPrepareIsIdempotent() = runBlocking {
-        val engine = SherpaEngineFactory.create(appContext.assets)
+        val engine = SherpaEngineFactory.create(appContext.assets, AssetModelLocator())
         engine.prepare()
         engine.prepare()
         assertTrue(engine.isReady)

@@ -9,6 +9,7 @@ import com.sonlet.app.testing.AudioPermissionRule
 import com.k2fsa.sherpa.onnx.WaveReader
 import com.sonlet.app.asr.sherpa.ModelInstallStatus
 import com.sonlet.app.asr.sherpa.ModelRepository
+import com.sonlet.app.asr.model.AssetModelLocator
 import com.sonlet.app.asr.sherpa.SherpaSenseVoiceEngine
 import com.sonlet.app.audio.capture.CaptureOptions
 import com.sonlet.app.audio.capture.AudioCapture
@@ -62,7 +63,7 @@ class LongRunDictationStressTest {
         val repo = ModelRepository(context.assets)
         assertTrue("模型应就绪", repo.verify() is ModelInstallStatus.Ready)
 
-        val engine = SherpaSenseVoiceEngine(context.assets)
+        val engine = SherpaSenseVoiceEngine(context.assets, AssetModelLocator())
         val capture = PcmAudioRecorder(context)
         val segmenter = SileroVoiceSegmenter(context.assets)
         val testAssets = InstrumentationRegistry.getInstrumentation().context.assets
