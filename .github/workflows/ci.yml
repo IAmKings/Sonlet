@@ -58,6 +58,9 @@ jobs:
         # 只编译不运行:真机/模拟器不在这里,但能挡住 androidTest 源码与主代码签名不一致的漂移
         run: ./gradlew :app:assembleDebugAndroidTest
 
+      - name: 公开 API 基线
+        run: ./gradlew :voiceinput-api:apiCheck --stacktrace
+
       - name: 单元测试
         run: |
           ./gradlew testDebugUnitTest lintDebug lintRelease --stacktrace
