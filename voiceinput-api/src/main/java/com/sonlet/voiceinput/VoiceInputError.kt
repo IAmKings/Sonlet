@@ -47,3 +47,20 @@ fun DictationErrorCode.toVoiceInputError(): VoiceInputError = when (this) {
     DictationErrorCode.UNSUPPORTED_AUDIO_FORMAT,
     -> VoiceInputError.Internal(name)
 }
+
+/**
+ * 现在能不能开始一次录音。
+ *
+ * 抽成纯函数是为了让"哪条前置条件先报"可测:真机上很难把 ABI 或权限造错,
+ * 但把三个布尔量摆出来就能覆盖全部分支。
+ */
+fun startBlockedReason(
+    abiSupported: Boolean,
+    hasRecordPermission: Boolean,
+    released: Boolean,
+): VoiceInputError? = when {
+    released -> VoiceInputError.Internal("released")
+    !abiSupported -> VoiceInputError.UnsupportedAbi
+    !hasRecordPermission -> VoiceInputError.RecordingPermissionMissing
+    else -> null
+}

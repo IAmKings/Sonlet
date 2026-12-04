@@ -35,6 +35,27 @@ app/                宿主:UI、Compose、更新、ModelShelf 集成
 `api` 不允许依赖 Compose/View/资源；`engine` 通过 `api(project(":voiceinput-api"))` 暴露契约。
 M0 只搬移不改行为，M1 起把 `DictationController` 收成 internal 并用 `VoiceInputSession` 包装。
 
+## 语音输入 SDK(0.x,接口未冻结)
+
+`voiceinput-api` + `voiceinput-engine` 两个模块给宿主接入用,模型由宿主提供、SDK 不自带。
+
+```kotlin
+val session = VoiceInput.open(
+    context = context,
+    config = VoiceInputConfig(maxDurationMs = 30_000),
+    modelProvider = { ModelLocationResult.Ready(ModelLocation.Bundled("sensevoice/model.int8.onnx", "sensevoice/tokens.txt")) },
+)
+session.state.collect { if (it.phase == VoiceInputPhase.READY) session.start() }
+session.results.collect { println(it.text) }
+// 宿主:用户结束录音时 session.finish();页面销毁时 session.release()
+```
+
+三条契约:
+
+- `start()` 前先看 `canStart()`:返回 `UnsupportedAbi` / `RecordingPermissionMissing` / `Internal` 时不要调用;
+- `results` 只收集一次(底层是 Channel,多收集器会分走不同结果);
+- `release()` 必须调用,之后 `start()` 被忽略。
+
 ## 环境要求
 
 - Android Studio（含 JDK 21 JBR；`gradle.properties` 已指定 `org.gradle.java.home`）
