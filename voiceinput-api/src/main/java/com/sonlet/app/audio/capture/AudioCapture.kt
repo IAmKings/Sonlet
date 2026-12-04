@@ -1,7 +1,5 @@
 package com.sonlet.app.audio.capture
 
-import android.media.MediaRecorder.AudioSource
-
 /**
  * 采集参数(PRD §8.2、§10.1):16 kHz 单声道 PCM16,30s 上限,300ms 最短有效。
  */
@@ -15,7 +13,8 @@ data class CaptureOptions(
      */
     val maxDurationMs: Long = 300_000,
     val minDurationMs: Long = 300,
-    val source: Int = AudioSource.VOICE_RECOGNITION,
+    /** 采集源;6 = MediaRecorder.AudioSource.VOICE_RECOGNITION,此处用常量避免 api 依赖 Android */
+    val source: Int = SOURCE_VOICE_RECOGNITION,
 )
 
 /** 采集错误(对齐 PRD §10.4 音频类错误码) */
@@ -91,3 +90,6 @@ class AudioCaptureException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+/** MediaRecorder.AudioSource.VOICE_RECOGNITION 的数值,api 模块不引 Android 类 */
+const val SOURCE_VOICE_RECOGNITION: Int = 6

@@ -110,12 +110,8 @@ internal class VoiceInputSessionImpl(
 
     override fun canStart(): VoiceInputError? = checkStartable()
 
-    private fun checkStartable(): VoiceInputError? = when {
-        released -> VoiceInputError.Internal("released")
-        !abiSupported() -> VoiceInputError.UnsupportedAbi
-        !hasRecordPermission() -> VoiceInputError.RecordingPermissionMissing
-        else -> null
-    }
+    private fun checkStartable(): VoiceInputError? =
+        startBlockedReason(abiSupported(), hasRecordPermission(), released)
 
     override fun start() {
         if (released) return

@@ -92,3 +92,35 @@ class VoiceInputMappingTest {
         assertTrue(state.error is VoiceInputError.ModelUnavailable)
     }
 }
+
+class StartBlockedReasonTest {
+
+    @Test
+    fun `ready device has no blocker`() {
+        assertNull(startBlockedReason(abiSupported = true, hasRecordPermission = true, released = false))
+    }
+
+    @Test
+    fun `released wins over everything`() {
+        assertEquals(
+            VoiceInputError.Internal("released"),
+            startBlockedReason(abiSupported = false, hasRecordPermission = false, released = true),
+        )
+    }
+
+    @Test
+    fun `unsupported abi is reported before permission`() {
+        assertEquals(
+            VoiceInputError.UnsupportedAbi,
+            startBlockedReason(abiSupported = false, hasRecordPermission = false, released = false),
+        )
+    }
+
+    @Test
+    fun `missing permission is reported when abi is fine`() {
+        assertEquals(
+            VoiceInputError.RecordingPermissionMissing,
+            startBlockedReason(abiSupported = true, hasRecordPermission = false, released = false),
+        )
+    }
+}
