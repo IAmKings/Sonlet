@@ -50,6 +50,10 @@ session.results.collect { println(it.text) }
 // 宿主:用户结束录音时 session.finish();页面销毁时 session.release()
 ```
 
+模块划分:`voiceinput-api`(纯 Kotlin 契约)→ `voiceinput-engine`(推理与采集)→ `voiceinput-modelshelf`(可选,ModelShelf 共享模型库适配)。
+
+ModelShelf SDK 只在 Release 上以 aar 分发,而**库模块不允许直接依赖本地 aar**,所以适配模块用的是从 aar 里取出的 `classes.jar`;aar 清单里的 `INTERNET`/`ACCESS_NETWORK_STATE` 实际由 app 声明(见 `AndroidManifest.xml`),混淆规则抄在 `voiceinput-modelshelf/consumer-rules.pro`。
+
 三条契约:
 
 - `start()` 前先看 `canStart()`:返回 `UnsupportedAbi` / `RecordingPermissionMissing` / `Internal` 时不要调用;
