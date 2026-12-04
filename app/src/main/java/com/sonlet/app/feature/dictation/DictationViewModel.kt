@@ -6,10 +6,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonlet.app.BuildConfig
-import com.sonlet.app.asr.api.AsrEngine
-import com.sonlet.app.asr.sherpa.ModelInstallStatus
-import com.sonlet.app.asr.sherpa.ModelRepository
-import com.sonlet.app.asr.sherpa.SharedPreferencesModelVerificationCache
 import com.sonlet.app.asr.model.AssetModelLocator
 import com.sonlet.app.asr.model.BundledModelInspector
 import com.sonlet.app.asr.model.ModelInspection
@@ -21,26 +17,30 @@ import com.sonlet.app.asr.model.ModelVerification
 import com.sonlet.app.asr.model.ShelfModelInspector
 import com.sonlet.app.asr.model.ModelStorageMode
 import com.sonlet.app.asr.model.ShelfModelLocator
-import com.sonlet.app.asr.sherpa.SherpaEngineFactory
-import com.sonlet.app.audio.capture.CaptureOptions
-import com.sonlet.app.audio.capture.PcmAudioRecorder
-import com.sonlet.app.audio.vad.SileroVoiceSegmenter
-import com.sonlet.app.dictation.core.DictationCommand
-import com.sonlet.app.dictation.core.DictationController
+import com.sonlet.app.dictation.core.DictationPhase
 import com.sonlet.app.dictation.core.DraftKeeper
+import com.sonlet.voiceinput.VoiceInput
+import com.sonlet.voiceinput.VoiceInputConfig
+import com.sonlet.voiceinput.VoiceInputError
+import com.sonlet.voiceinput.VoiceInputEvent
+import com.sonlet.voiceinput.VoiceInputPhase
+import com.sonlet.voiceinput.VoiceInputSession
+import com.sonlet.voiceinput.VoiceInputState
+import com.sonlet.voiceinput.ModelProvider
 import com.sonlet.app.dictation.core.DraftStore
 import com.sonlet.app.dictation.core.SharedPreferencesDraftStore
 import com.sonlet.app.dictation.core.DictationErrorCode
-import com.sonlet.app.dictation.core.DictationEvent
 import com.sonlet.app.dictation.core.DictationStyle
 import com.sonlet.app.dictation.core.DictationUiState
-import com.sonlet.app.dictation.core.ModelVerificationResult
 import com.sonlet.app.dictation.core.TextInsertionPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -60,11 +60,6 @@ class DictationViewModel @JvmOverloads constructor(
     private val draftStore: DraftStore = SharedPreferencesDraftStore(application),
 ) : AndroidViewModel(application) {
 
-    private val repository = ModelRepository(
-        assets = application.assets,
-        verificationCache = SharedPreferencesModelVerificationCache(application),
-        verificationKey = ModelRepository.verificationKeyFor(application),
-    )
     private val modelStorageStore = com.sonlet.app.asr.model.SharedPreferencesModelStorageStore(
         application,
     )
@@ -74,7 +69,6 @@ class DictationViewModel @JvmOverloads constructor(
         } else {
             AssetModelLocator()
         }
-    private val engine: AsrEngine = SherpaEngineFactory.create(application.assets, modelLocator)
     private val modelInspector: ModelInspector =
         if (BuildConfig.MODEL_DISTRIBUTION == "managed") {
             ShelfModelInspector(application, modelStorageStore)
@@ -98,13 +92,9 @@ class DictationViewModel @JvmOverloads constructor(
     private val _modelSettings = MutableStateFlow(ModelSettingsUi())
     val modelSettings: StateFlow<ModelSettingsUi> = _modelSettings.asStateFlow()
     private var modelSettingsJob: Job? = null
-    private val capture = PcmAudioRecorder(application)
-    private val segmenter = SileroVoiceSegmenter(application.assets)
 
-    /**
-     * 采集参数:同时是计时器上限的唯一来源,UI 不再硬编码 30s。
-     */
-    val captureOptions = CaptureOptions()
+    /** 单次录音上限:唯一来源是门面配置,UI 不再硬编码 */
+    val maxDurationMs: Long = VOICE_CONFIG.maxDurationMs
 
     /** P1 风格选择(§12.2):交付时读取;UI 通过 [styleFlow] 单向订阅,避免出现副本 */
     private val styleState = MutableStateFlow(DictationStyle.VERBATIM)
@@ -112,24 +102,21 @@ class DictationViewModel @JvmOverloads constructor(
     private val originalState = MutableStateFlow<String?>(null)
     val latestOriginal: StateFlow<String?> = originalState.asStateFlow()
 
-    private val controller = DictationController(
-        engine = engine,
-        capture = capture,
-        captureOptions = captureOptions,
-        modelVerification = { verifyModel() },
-        scope = viewModelScope,
-        styleProvider = { styleState.value },
-        // P1 FR-103:Silero VAD 分段;无语音段跳过识别,长句切分转写
-        speechSegmenter = segmenter,
-        // 会话异常仅记结构化诊断(脱敏:不含音频与正文,G09)
-        errorLogger = { error -> android.util.Log.e("SonletDictation", "session error", error) },
+    private val session: VoiceInputSession = VoiceInput.open(
+        context = application,
+        config = VOICE_CONFIG,
+        modelProvider = object : ModelProvider {
+            override suspend fun locate() = modelLocator.locate()
+        },
     )
 
     fun setStyle(style: DictationStyle) {
         styleState.value = style
     }
 
-    val uiState: StateFlow<DictationUiState> = controller.state
+    val uiState: StateFlow<DictationUiState> = session.state
+        .map { it.toDictationUiState() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, session.state.value.toDictationUiState())
 
     /** 编辑器状态:所有语音阶段保持可编辑(AC-P0-021) */
     var editorValue: TextFieldValue = TextFieldValue("")
@@ -176,13 +163,9 @@ class DictationViewModel @JvmOverloads constructor(
         draftKeeper.restore()?.let { editorValue = it }
         // 正文走独立通道:插入成功后才确认交付,不再与提示共享背压
         viewModelScope.launch {
-            controller.results.collect { result ->
-                // 校验、去重与写入必须同一串行边界:先取得交付权,再落正文(复审 P1-2)。
-                // confirmDelivered 返回 false 说明会话已结束/被撤销,此时一个字符都不能写。
+            // 交付权由门面在 emit 后确认,这里只负责把文本写进编辑器(同一串行边界)。
+            session.results.collect { result ->
                 deliveryMutex.withLock {
-                    if (!controller.confirmDelivered(result.sessionId, result.resultId)) {
-                        return@withLock
-                    }
                     applyDeliveredText(result.text, result.original)
                     toasts.trySend(Toast.Res(com.sonlet.app.R.string.msg_inserted))
                 }
@@ -190,9 +173,9 @@ class DictationViewModel @JvmOverloads constructor(
         }
         // 轻提示:允许丢弃,trySend 不阻塞调用方
         viewModelScope.launch {
-            controller.events.collect { event ->
+            session.events.collect { event ->
                 when (event) {
-                    is DictationEvent.TranscriptEmpty -> {
+                    is VoiceInputEvent.TranscriptEmpty -> {
                         originalState.value = event.original
                         val message = if (event.original == null) {
                             com.sonlet.app.R.string.msg_empty
@@ -201,28 +184,26 @@ class DictationViewModel @JvmOverloads constructor(
                         }
                         toasts.trySend(Toast.Res(message))
                     }
-                    DictationEvent.TooShort ->
+                    VoiceInputEvent.TooShort ->
                         toasts.trySend(Toast.Res(com.sonlet.app.R.string.msg_too_short))
-                    DictationEvent.DurationCapped ->
+                    VoiceInputEvent.DurationCapped ->
                         toasts.trySend(Toast.Res(com.sonlet.app.R.string.msg_duration_capped))
-                    DictationEvent.RouteChanged ->
+                    VoiceInputEvent.RouteChanged ->
                         toasts.trySend(Toast.Res(com.sonlet.app.R.string.msg_route_changed))
-                    is DictationEvent.TranscriptReady -> Unit
                 }
             }
         }
-        controller.start()
     }
 
     // ---- 用户命令 ----
 
-    fun startDictation() = controller.dispatch(DictationCommand.Start)
+    fun startDictation() = session.start()
 
-    fun finishDictation() = controller.dispatch(DictationCommand.Finish)
+    fun finishDictation() = session.finish()
 
-    fun cancelDictation() = controller.dispatch(DictationCommand.Cancel)
+    fun cancelDictation() = session.cancel()
 
-    fun retryModel() = controller.dispatch(DictationCommand.RetryModel)
+    fun retryModel() = session.retryModel()
 
     /** managed 变体:用户点了「下载模型」,把模型拉进共享库再重试装载 */
     fun installModel(allowMeteredNetwork: Boolean = false) {
@@ -241,7 +222,7 @@ class DictationViewModel @JvmOverloads constructor(
             when (result) {
                 is ModelLocationResult.Ready -> {
                     _modelInstall.value = ModelInstallState.Idle
-                    controller.dispatch(DictationCommand.RetryModel)
+                    session.retryModel()
                 }
                 is ModelLocationResult.Failed -> {
                     _modelInstall.value = ModelInstallState.Failed(result.reason)
@@ -273,41 +254,11 @@ class DictationViewModel @JvmOverloads constructor(
         }
     }
 
-    fun dismissError() = controller.dispatch(DictationCommand.DismissError)
+    fun dismissError() = session.dismissError()
 
-    fun onAppBackgrounded() = controller.dispatch(DictationCommand.AppBackgrounded)
+    fun onAppBackgrounded() = session.onAppBackgrounded()
 
-    fun onAudioRouteInterrupted() = controller.dispatch(DictationCommand.AudioRouteInterrupted)
-
-    private suspend fun verifyModel(): ModelVerificationResult {
-        // managed 分发下模型不在 assets 里,查资产会永远判"未安装";
-        // 用 locator 回答"现在能不能装载"
-        if (modelLocator is ShelfModelLocator) {
-            return when (val checked = modelLocator.locate()) {
-                // 校验只是问"能不能装";真正的句柄由引擎持有,这里必须立刻还回去
-                is ModelLocationResult.Ready -> {
-                    (checked.location as? ModelLocation.OnDisk)?.handle?.let { runCatching { it.close() } }
-                    ModelVerificationResult.Ok
-                }
-                ModelLocationResult.NeedsDownload ->
-                    ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
-                is ModelLocationResult.Failed ->
-                    ModelVerificationResult.Failed(DictationErrorCode.MODEL_LOAD_FAILED)
-                ModelLocationResult.NeedsStorage ->
-                    ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
-            }
-        }
-        return when (val status = repository.verify()) {
-            is ModelInstallStatus.Ready -> ModelVerificationResult.Ok
-            is ModelInstallStatus.NotInstalled ->
-                ModelVerificationResult.Failed(DictationErrorCode.MODEL_NOT_FOUND)
-            is ModelInstallStatus.Corrupted ->
-                ModelVerificationResult.Failed(DictationErrorCode.MODEL_CORRUPTED)
-            is ModelInstallStatus.Failed ->
-                ModelVerificationResult.Failed(DictationErrorCode.MODEL_LOAD_FAILED)
-            is ModelInstallStatus.Verifying -> ModelVerificationResult.Ok // 不会出现于 verify() 返回
-        }
-    }
+    fun onAudioRouteInterrupted() = session.onAudioRouteInterrupted()
 
     /**
      * 销毁期资源收敛作用域:onCleared 时 viewModelScope 已被取消,
@@ -318,7 +269,7 @@ class DictationViewModel @JvmOverloads constructor(
 
     override fun onCleared() {
         // 先撤销队列里尚未写入的结果,再落草稿:离开页面后旧正文不该再被补进来
-        runCatching { controller.revokePending() }
+        runCatching { session.onAppBackgrounded() }
         // 退出前把尚未防抖落盘的草稿写下来
         runCatching { draftKeeper.flush(editorValue) }
         // 页面销毁:停止采集、失效交付、释放 native 资源(PRD §5.3、AC-P0-014)
@@ -326,9 +277,7 @@ class DictationViewModel @JvmOverloads constructor(
             try {
                 // 顺序:先停会话(join 在途转写)→ 停采集 → 释放 VAD → 释放引擎
                 // (引擎释放收敛在 controller.shutdown 内,避免漏掉 decode 互斥)
-                runCatching { controller.shutdown() }
-                runCatching { capture.dispose() }
-                runCatching { segmenter.close() }
+                runCatching { session.release() }
             } finally {
                 teardownJob.complete()
             }
@@ -362,4 +311,44 @@ class DictationViewModel @JvmOverloads constructor(
         }
     }
 
+}
+
+/** 门面配置的唯一一份:上限与风格都由这里决定 */
+private val VOICE_CONFIG = VoiceInputConfig(
+    maxDurationMs = 300_000,
+    style = DictationStyle.VERBATIM,
+    enableVad = true,
+)
+
+private fun VoiceInputState.toDictationUiState(): DictationUiState = DictationUiState(
+    phase = phase.toDictationPhase(),
+    sessionId = sessionId,
+    durationMs = durationMs,
+    errorCode = error?.toDictationErrorCode(),
+    durationCapped = capped,
+    volumeLevel = level,
+)
+
+private fun VoiceInputPhase.toDictationPhase(): DictationPhase = when (this) {
+    VoiceInputPhase.PREPARING -> DictationPhase.PREPARING
+    VoiceInputPhase.READY -> DictationPhase.READY
+    VoiceInputPhase.STARTING -> DictationPhase.STARTING
+    VoiceInputPhase.RECORDING -> DictationPhase.RECORDING
+    VoiceInputPhase.TRANSCRIBING -> DictationPhase.TRANSCRIBING
+    VoiceInputPhase.CANCELLING -> DictationPhase.CANCELLING
+    VoiceInputPhase.ERROR -> DictationPhase.ERROR
+}
+
+/**
+ * 门面只暴露公开错误，App 仍按内部错误码选文案与按钮。
+ * 三种模型错误在公开层被合并成 ModelUnavailable，这里按 reason 还原。
+ */
+private fun VoiceInputError.toDictationErrorCode(): DictationErrorCode = when (this) {
+    VoiceInputError.UnsupportedAbi -> DictationErrorCode.UNSUPPORTED_AUDIO_FORMAT
+    VoiceInputError.RecordingPermissionMissing -> DictationErrorCode.MIC_PERMISSION_DENIED
+    VoiceInputError.ModelNotProvided -> DictationErrorCode.MODEL_NOT_FOUND
+    is VoiceInputError.ModelUnavailable ->
+        runCatching { DictationErrorCode.valueOf(reason) }.getOrDefault(DictationErrorCode.MODEL_LOAD_FAILED)
+    is VoiceInputError.AudioReadFailed -> DictationErrorCode.AUDIO_READ_FAILED
+    is VoiceInputError.Internal -> DictationErrorCode.MODEL_LOAD_FAILED
 }

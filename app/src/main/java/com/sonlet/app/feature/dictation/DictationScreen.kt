@@ -260,7 +260,7 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
                 ControlPanel(
                     state = state,
                     holdMode = holdMode,
-                    limitMs = viewModel.captureOptions.maxDurationMs,
+                    limitMs = viewModel.maxDurationMs,
                     onHoldModeChange = { holdMode = it },
                     modifier = Modifier.fillMaxWidth(),
                     onStart = { requestStart(true) },
