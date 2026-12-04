@@ -1,0 +1,7 @@
+jdk:
+  - openjdk21
+before_install:
+  # 本仓库为本地开发固定了 Android Studio 的 JBR 路径,JitPack 上没有这个路径
+  - sed -i '/^org\.gradle\.java\.home=/d' gradle.properties
+install:
+  - ./gradlew :voiceinput-api:publishToMavenLocal :voiceinput-engine:publishToMavenLocal :voiceinput-modelshelf:publishToMavenLocal -PvoiceinputVersion=$VERSION --stacktrace
