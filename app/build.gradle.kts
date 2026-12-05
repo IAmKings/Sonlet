@@ -118,7 +118,6 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":voiceinput-api"))
     implementation(project(":voiceinput-engine"))
     implementation(project(":voiceinput-modelshelf"))
     implementation(libs.androidx.core.ktx)

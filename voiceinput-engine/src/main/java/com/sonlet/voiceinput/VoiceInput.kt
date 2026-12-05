@@ -1,6 +1,7 @@
 package com.sonlet.voiceinput
 
 import android.Manifest
+import android.media.AudioManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,6 +11,7 @@ import androidx.core.content.ContextCompat
 import com.sonlet.app.asr.model.ModelLocator
 import com.sonlet.app.asr.model.ModelLocationResult
 import com.sonlet.app.asr.sherpa.SherpaSenseVoiceEngine
+import com.sonlet.app.audio.capture.AudioInterruptionObserver
 import com.sonlet.app.audio.capture.CaptureOptions
 import com.sonlet.app.audio.capture.PcmAudioRecorder
 import com.sonlet.app.audio.vad.SileroVoiceSegmenter
@@ -108,7 +110,14 @@ internal class VoiceInputSessionImpl(
         }
     }
 
+    // AC-P0-015:设备被移除时主动终止会话,而不是等读取失败兜底
+    private val routeObserver: AudioInterruptionObserver? =
+        (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.let { manager ->
+            AudioInterruptionObserver(manager) { controller.dispatch(DictationCommand.AudioRouteInterrupted) }
+        }
+
     init {
+        routeObserver?.register()
         controller.start()
     }
 
@@ -166,6 +175,7 @@ internal class VoiceInputSessionImpl(
         if (released) return
         released = true
         teardown.launch {
+            runCatching { routeObserver?.unregister() }
             runCatching { controller.shutdown() }
             runCatching { capture.dispose() }
             runCatching { segmenter?.close() }
