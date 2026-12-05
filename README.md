@@ -169,7 +169,7 @@ dictation/core  交付（通道携带 sessionId + resultId）
 听写链路已拆成可复用模块,不依赖界面:
 
 ```kotlin
-implementation("com.github.IAmKings.Sonlet:voiceinput-engine:voiceinput-0.1.2")
+implementation("com.github.IAmKings.Sonlet:voiceinput-engine:voiceinput-0.1.3")
 ```
 
 模型由宿主自己提供(自带或接 ModelShelf),SDK 不带权重。用法与坐标见 [开发文档](docs/development.md#语音输入-sdk0x接口未冻结)。

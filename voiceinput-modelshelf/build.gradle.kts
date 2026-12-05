@@ -41,7 +41,7 @@ dependencies {
 // JitPack 用 group/version + maven-publish 产出坐标:
 // com.github.IAmKings.Sonlet:<module>:<version>
 group = "com.github.IAmKings.Sonlet"
-version = providers.gradleProperty("voiceinputVersion").getOrElse("0.1.0-SNAPSHOT")
+version = providers.gradleProperty("voiceinputVersion").getOrElse("0.1.3")
 
 publishing {
     publications {
