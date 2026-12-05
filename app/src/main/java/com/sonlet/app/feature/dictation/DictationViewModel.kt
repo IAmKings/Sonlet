@@ -27,6 +27,8 @@ import com.sonlet.voiceinput.VoiceInputPhase
 import com.sonlet.voiceinput.VoiceInputSession
 import com.sonlet.voiceinput.VoiceInputState
 import com.sonlet.voiceinput.ModelProvider
+import com.sonlet.voiceinput.VoiceInputModel
+import com.sonlet.voiceinput.VoiceInputStyle
 import com.sonlet.app.dictation.core.DraftStore
 import com.sonlet.app.dictation.core.SharedPreferencesDraftStore
 import com.sonlet.app.dictation.core.DictationErrorCode
@@ -105,13 +107,12 @@ class DictationViewModel @JvmOverloads constructor(
     private val session: VoiceInputSession = VoiceInput.open(
         context = application,
         config = VOICE_CONFIG,
-        modelProvider = object : ModelProvider {
-            override suspend fun locate() = modelLocator.locate()
-        },
+        modelProvider = ModelProvider { modelLocator.locate().toVoiceInputModel() },
     )
 
     fun setStyle(style: DictationStyle) {
         styleState.value = style
+        session.setStyle(style.toVoiceInputStyle())
     }
 
     val uiState: StateFlow<DictationUiState> = session.state
@@ -316,7 +317,7 @@ class DictationViewModel @JvmOverloads constructor(
 /** 门面配置的唯一一份:上限与风格都由这里决定 */
 private val VOICE_CONFIG = VoiceInputConfig(
     maxDurationMs = 300_000,
-    style = DictationStyle.VERBATIM,
+    style = VoiceInputStyle.VERBATIM,
     enableVad = true,
 )
 
@@ -351,4 +352,22 @@ private fun VoiceInputError.toDictationErrorCode(): DictationErrorCode = when (t
         runCatching { DictationErrorCode.valueOf(reason) }.getOrDefault(DictationErrorCode.MODEL_LOAD_FAILED)
     is VoiceInputError.AudioReadFailed -> DictationErrorCode.AUDIO_READ_FAILED
     is VoiceInputError.Internal -> DictationErrorCode.MODEL_LOAD_FAILED
+}
+
+/** 内部风格 -> 公开枚举;反过来由 engine 的映射负责。 */
+internal fun DictationStyle.toVoiceInputStyle(): VoiceInputStyle = when (this) {
+    DictationStyle.VERBATIM -> VoiceInputStyle.VERBATIM
+    DictationStyle.NATURAL -> VoiceInputStyle.NATURAL
+    DictationStyle.CONCISE -> VoiceInputStyle.CONCISE
+    DictationStyle.NOTES -> VoiceInputStyle.NOTES
+}
+
+internal fun ModelLocationResult.toVoiceInputModel(): VoiceInputModel = when (this) {
+    is ModelLocationResult.Ready -> when (val location = location) {
+        is ModelLocation.Bundled -> VoiceInputModel.Bundled(location.modelAsset, location.tokensAsset)
+        is ModelLocation.OnDisk -> VoiceInputModel.Files(location.modelPath, location.tokensPath)
+    }
+    ModelLocationResult.NeedsDownload -> VoiceInputModel.Unavailable("MODEL_NOT_FOUND")
+    ModelLocationResult.NeedsStorage -> VoiceInputModel.Unavailable("MODEL_STORAGE_REQUIRED")
+    is ModelLocationResult.Failed -> VoiceInputModel.Unavailable("MODEL_LOAD_FAILED")
 }

@@ -25,7 +25,7 @@ android {
 }
 
 dependencies {
-    api(project(":voiceinput-api"))
+    api(project(":voiceinput-engine"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
     // ModelShelf SDK 只在 Release 上以 aar 分发,而库模块不能直接依赖本地 aar,

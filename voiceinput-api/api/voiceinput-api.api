@@ -1,396 +1,22 @@
 # voiceinput-api 公开 API 基线(由 :voiceinput-api:apiDump 生成,勿手改)
 
-public interface com.sonlet.app.asr.api.AsrEngine {
-  public static final com.sonlet.app.asr.api.AsrEngine$Companion Companion;
-  public abstract com.sonlet.app.asr.api.AsrModelDescriptor getDescriptor();
-  public abstract boolean isReady();
-  public abstract java.lang.Object prepare(kotlin.jvm.functions.Function2<? super java.lang.Float, ? super kotlin.coroutines.Continuation<? super kotlin.Unit>, ? extends java.lang.Object>, kotlin.coroutines.Continuation<? super kotlin.Unit>);
-  public static java.lang.Object prepare$default(com.sonlet.app.asr.api.AsrEngine, kotlin.jvm.functions.Function2, kotlin.coroutines.Continuation, int, java.lang.Object);
-  public abstract java.lang.Object transcribe(long, float[], int, kotlin.coroutines.Continuation<? super com.sonlet.app.asr.api.AsrResult>);
-  public abstract java.lang.Object release(kotlin.coroutines.Continuation<? super kotlin.Unit>);
-}
-
-public final class com.sonlet.app.asr.api.AsrEngineException extends java.lang.Exception {
-  public static final int $stable;
-  public com.sonlet.app.asr.api.AsrEngineException(com.sonlet.app.asr.api.AsrErrorCode, java.lang.String, java.lang.Throwable);
-  public com.sonlet.app.asr.api.AsrEngineException(com.sonlet.app.asr.api.AsrErrorCode, java.lang.String, java.lang.Throwable, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final com.sonlet.app.asr.api.AsrErrorCode getCode();
-}
-
-public final class com.sonlet.app.asr.api.AsrErrorCode extends java.lang.Enum<com.sonlet.app.asr.api.AsrErrorCode> {
-  public static final com.sonlet.app.asr.api.AsrErrorCode MODEL_NOT_FOUND;
-  public static final com.sonlet.app.asr.api.AsrErrorCode MODEL_CORRUPTED;
-  public static final com.sonlet.app.asr.api.AsrErrorCode MODEL_LOAD_FAILED;
-  public static final com.sonlet.app.asr.api.AsrErrorCode ASR_DECODE_FAILED;
-  public static final com.sonlet.app.asr.api.AsrErrorCode UNSUPPORTED_AUDIO_FORMAT;
-  public static final com.sonlet.app.asr.api.AsrErrorCode ENGINE_RELEASED;
-  public static com.sonlet.app.asr.api.AsrErrorCode[] values();
-  public static com.sonlet.app.asr.api.AsrErrorCode valueOf(java.lang.String);
-  public static kotlin.enums.EnumEntries<com.sonlet.app.asr.api.AsrErrorCode> getEntries();
-}
-
-public final class com.sonlet.app.asr.api.AsrModelDescriptor {
-  public static final int $stable;
-  public com.sonlet.app.asr.api.AsrModelDescriptor(java.lang.String, java.lang.String, int, java.util.Set<java.lang.String>, boolean);
-  public com.sonlet.app.asr.api.AsrModelDescriptor(java.lang.String, java.lang.String, int, java.util.Set, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final java.lang.String getId();
-  public final java.lang.String getName();
-  public final int getSampleRate();
-  public final java.util.Set<java.lang.String> getLanguages();
-  public final boolean getSupportsStreaming();
-  public final java.lang.String component1();
-  public final java.lang.String component2();
-  public final int component3();
-  public final java.util.Set<java.lang.String> component4();
-  public final boolean component5();
-  public final com.sonlet.app.asr.api.AsrModelDescriptor copy(java.lang.String, java.lang.String, int, java.util.Set<java.lang.String>, boolean);
-  public static com.sonlet.app.asr.api.AsrModelDescriptor copy$default(com.sonlet.app.asr.api.AsrModelDescriptor, java.lang.String, java.lang.String, int, java.util.Set, boolean, int, java.lang.Object);
-  public java.lang.String toString();
-  public int hashCode();
-  public boolean equals(java.lang.Object);
-}
-
-public final class com.sonlet.app.asr.api.AsrResult {
-  public static final int $stable;
-  public com.sonlet.app.asr.api.AsrResult(long, java.lang.String, java.lang.String, java.lang.String, boolean, long, long);
-  public com.sonlet.app.asr.api.AsrResult(long, java.lang.String, java.lang.String, java.lang.String, boolean, long, long, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final long getSessionId();
-  public final java.lang.String getResultId();
-  public final java.lang.String getText();
-  public final java.lang.String getLanguage();
-  public final boolean isFinal();
-  public final long getDecodeMs();
-  public final long getAudioMs();
-  public final long component1();
-  public final java.lang.String component2();
-  public final java.lang.String component3();
-  public final java.lang.String component4();
-  public final boolean component5();
-  public final long component6();
-  public final long component7();
-  public final com.sonlet.app.asr.api.AsrResult copy(long, java.lang.String, java.lang.String, java.lang.String, boolean, long, long);
-  public static com.sonlet.app.asr.api.AsrResult copy$default(com.sonlet.app.asr.api.AsrResult, long, java.lang.String, java.lang.String, java.lang.String, boolean, long, long, int, java.lang.Object);
-  public java.lang.String toString();
-  public int hashCode();
-  public boolean equals(java.lang.Object);
-}
-
-public final class com.sonlet.app.asr.model.ModelDistribution extends java.lang.Enum<com.sonlet.app.asr.model.ModelDistribution> {
-  public static final com.sonlet.app.asr.model.ModelDistribution BUNDLED;
-  public static final com.sonlet.app.asr.model.ModelDistribution MANAGED;
-  public static com.sonlet.app.asr.model.ModelDistribution[] values();
-  public static com.sonlet.app.asr.model.ModelDistribution valueOf(java.lang.String);
-  public static kotlin.enums.EnumEntries<com.sonlet.app.asr.model.ModelDistribution> getEntries();
-}
-
-public interface com.sonlet.app.asr.model.ModelInspection {
-  public abstract com.sonlet.app.asr.model.ModelDistribution getDistribution();
-}
-
-public interface com.sonlet.app.asr.model.ModelInspector {
-  public abstract java.lang.Object inspect(kotlin.coroutines.Continuation<? super com.sonlet.app.asr.model.ModelInspection>);
-  public abstract java.lang.Object verify(kotlin.coroutines.Continuation<? super com.sonlet.app.asr.model.ModelVerification>);
-}
-
-public final class com.sonlet.app.asr.model.ModelInspectorKt {
-  public static final java.lang.String SENSEVOICE_MODEL_SHA256;
-  public static final com.sonlet.app.asr.model.ModelVerification compare(java.lang.String, long);
-  public static final java.lang.String digestOf(java.io.InputStream);
-}
-
-public interface com.sonlet.app.asr.model.ModelLocation {
-}
-
-public interface com.sonlet.app.asr.model.ModelLocationResult {
-}
-
-public interface com.sonlet.app.asr.model.ModelLocator {
-  public abstract java.lang.Object locate(kotlin.coroutines.Continuation<? super com.sonlet.app.asr.model.ModelLocationResult>);
-}
-
-public interface com.sonlet.app.asr.model.ModelVerification {
-}
-
-public interface com.sonlet.app.audio.capture.AudioCapture {
-  public abstract kotlinx.coroutines.flow.SharedFlow<com.sonlet.app.audio.capture.CaptureFailure> getErrorEvents();
-  public abstract java.lang.Object start(long, com.sonlet.app.audio.capture.CaptureOptions, kotlin.coroutines.Continuation<? super kotlin.Unit>);
-  public abstract long getCurrentDurationMs();
-  public abstract float getCurrentLevel();
-  public abstract java.lang.Object stop(long, kotlin.coroutines.Continuation<? super com.sonlet.app.audio.capture.CaptureResult>);
-  public abstract java.lang.Object cancel(long, kotlin.coroutines.Continuation<? super kotlin.Unit>);
-}
-
-public final class com.sonlet.app.audio.capture.AudioCaptureErrorCode extends java.lang.Enum<com.sonlet.app.audio.capture.AudioCaptureErrorCode> {
-  public static final com.sonlet.app.audio.capture.AudioCaptureErrorCode INIT_FAILED;
-  public static final com.sonlet.app.audio.capture.AudioCaptureErrorCode READ_FAILED;
-  public static final com.sonlet.app.audio.capture.AudioCaptureErrorCode UNSUPPORTED_AUDIO_FORMAT;
-  public static final com.sonlet.app.audio.capture.AudioCaptureErrorCode PERMISSION_DENIED;
-  public static final com.sonlet.app.audio.capture.AudioCaptureErrorCode RECORDER_BUSY;
-  public static final com.sonlet.app.audio.capture.AudioCaptureErrorCode CANCELLED;
-  public static com.sonlet.app.audio.capture.AudioCaptureErrorCode[] values();
-  public static com.sonlet.app.audio.capture.AudioCaptureErrorCode valueOf(java.lang.String);
-  public static kotlin.enums.EnumEntries<com.sonlet.app.audio.capture.AudioCaptureErrorCode> getEntries();
-}
-
-public final class com.sonlet.app.audio.capture.AudioCaptureException extends java.lang.Exception {
-  public static final int $stable;
-  public com.sonlet.app.audio.capture.AudioCaptureException(com.sonlet.app.audio.capture.AudioCaptureErrorCode, java.lang.String, java.lang.Throwable);
-  public com.sonlet.app.audio.capture.AudioCaptureException(com.sonlet.app.audio.capture.AudioCaptureErrorCode, java.lang.String, java.lang.Throwable, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final com.sonlet.app.audio.capture.AudioCaptureErrorCode getCode();
-}
-
-public final class com.sonlet.app.audio.capture.AudioCaptureKt {
-  public static final int SOURCE_VOICE_RECOGNITION;
-}
-
-public final class com.sonlet.app.audio.capture.CaptureFailure {
-  public static final int $stable;
-  public com.sonlet.app.audio.capture.CaptureFailure(long, com.sonlet.app.audio.capture.AudioCaptureErrorCode, java.lang.String);
-  public final long getSessionId();
-  public final com.sonlet.app.audio.capture.AudioCaptureErrorCode getCode();
-  public final java.lang.String getDetail();
-  public final long component1();
-  public final com.sonlet.app.audio.capture.AudioCaptureErrorCode component2();
-  public final java.lang.String component3();
-  public final com.sonlet.app.audio.capture.CaptureFailure copy(long, com.sonlet.app.audio.capture.AudioCaptureErrorCode, java.lang.String);
-  public static com.sonlet.app.audio.capture.CaptureFailure copy$default(com.sonlet.app.audio.capture.CaptureFailure, long, com.sonlet.app.audio.capture.AudioCaptureErrorCode, java.lang.String, int, java.lang.Object);
-  public java.lang.String toString();
-  public int hashCode();
-  public boolean equals(java.lang.Object);
-}
-
-public final class com.sonlet.app.audio.capture.CaptureOptions {
-  public static final int $stable;
-  public com.sonlet.app.audio.capture.CaptureOptions(int, long, long, int);
-  public com.sonlet.app.audio.capture.CaptureOptions(int, long, long, int, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final int getSampleRate();
-  public final long getMaxDurationMs();
-  public final long getMinDurationMs();
-  public final int getSource();
-  public final int component1();
-  public final long component2();
-  public final long component3();
-  public final int component4();
-  public final com.sonlet.app.audio.capture.CaptureOptions copy(int, long, long, int);
-  public static com.sonlet.app.audio.capture.CaptureOptions copy$default(com.sonlet.app.audio.capture.CaptureOptions, int, long, long, int, int, java.lang.Object);
-  public java.lang.String toString();
-  public int hashCode();
-  public boolean equals(java.lang.Object);
-  public com.sonlet.app.audio.capture.CaptureOptions();
-}
-
-public final class com.sonlet.app.audio.capture.CaptureResult {
-  public static final int $stable;
-  public com.sonlet.app.audio.capture.CaptureResult(float[], long, boolean);
-  public final float[] getSamples();
-  public final long getDurationMs();
-  public final boolean getDurationCapped();
-}
-
-public interface com.sonlet.app.audio.vad.SpeechSegmenter {
-  public abstract java.lang.Object segment(float[], int, kotlin.coroutines.Continuation<? super com.sonlet.app.audio.vad.SpeechSegments>);
-}
-
-public final class com.sonlet.app.audio.vad.SpeechSegments {
-  public static final int $stable;
-  public com.sonlet.app.audio.vad.SpeechSegments(java.util.List<float[]>);
-  public final java.util.List<float[]> getSegments();
-  public final boolean isEmpty();
-  public final long getTotalSamples();
-}
-
-public interface com.sonlet.app.dictation.core.DictationCommand {
-}
-
-public final class com.sonlet.app.dictation.core.DictationController {
-  public static final com.sonlet.app.dictation.core.DictationController$Companion Companion;
-  public static final int $stable;
-  public static final long DURATION_TICK_MS;
-  public com.sonlet.app.dictation.core.DictationController(com.sonlet.app.asr.api.AsrEngine, com.sonlet.app.audio.capture.AudioCapture, com.sonlet.app.audio.capture.CaptureOptions, kotlin.jvm.functions.Function1<? super kotlin.coroutines.Continuation<? super com.sonlet.app.dictation.core.ModelVerificationResult>, ? extends java.lang.Object>, com.sonlet.app.dictation.core.TranscriptProcessor, kotlinx.coroutines.CoroutineScope, kotlin.jvm.functions.Function0<? extends com.sonlet.app.dictation.core.DictationStyle>, com.sonlet.app.audio.vad.SpeechSegmenter, kotlin.jvm.functions.Function1<? super java.lang.Throwable, kotlin.Unit>, kotlin.jvm.functions.Function0<java.lang.Long>);
-  public com.sonlet.app.dictation.core.DictationController(com.sonlet.app.asr.api.AsrEngine, com.sonlet.app.audio.capture.AudioCapture, com.sonlet.app.audio.capture.CaptureOptions, kotlin.jvm.functions.Function1, com.sonlet.app.dictation.core.TranscriptProcessor, kotlinx.coroutines.CoroutineScope, kotlin.jvm.functions.Function0, com.sonlet.app.audio.vad.SpeechSegmenter, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final kotlinx.coroutines.flow.StateFlow<com.sonlet.app.dictation.core.DictationUiState> getState();
-  public final kotlinx.coroutines.flow.SharedFlow<com.sonlet.app.dictation.core.DictationEvent> getEvents();
-  public final kotlinx.coroutines.flow.Flow<com.sonlet.app.dictation.core.DictationEvent$TranscriptReady> getResults();
-  public final void start();
-  public final void dispatch(com.sonlet.app.dictation.core.DictationCommand);
-  public final java.lang.Object shutdown(kotlin.coroutines.Continuation<? super kotlin.Unit>);
-  public final boolean confirmDelivered(long, java.lang.String);
-  public final void revokePending();
-  public final void voidPendingDeliveries$voiceinput_api();
-  public final boolean canApplyResult$voiceinput_api(long, java.lang.String);
-  public static final kotlinx.coroutines.channels.Channel access$getCommands$p(com.sonlet.app.dictation.core.DictationController);
-  public static final void access$handle(com.sonlet.app.dictation.core.DictationController, com.sonlet.app.dictation.core.DictationCommand);
-  public static final void access$enterError(com.sonlet.app.dictation.core.DictationController, com.sonlet.app.dictation.core.DictationErrorCode);
-  public static final kotlin.jvm.functions.Function1 access$getModelVerification$p(com.sonlet.app.dictation.core.DictationController);
-  public static final com.sonlet.app.asr.api.AsrEngine access$getEngine$p(com.sonlet.app.dictation.core.DictationController);
-  public static final kotlinx.coroutines.flow.MutableStateFlow access$get_state$p(com.sonlet.app.dictation.core.DictationController);
-  public static final com.sonlet.app.dictation.core.DictationErrorCode access$toDictationError(com.sonlet.app.dictation.core.DictationController, java.lang.Throwable);
-  public static final java.lang.Object access$runSession(com.sonlet.app.dictation.core.DictationController, long, kotlin.coroutines.Continuation);
-  public static final com.sonlet.app.audio.capture.AudioCapture access$getCapture$p(com.sonlet.app.dictation.core.DictationController);
-  public static final com.sonlet.app.audio.capture.CaptureOptions access$getCaptureOptions$p(com.sonlet.app.dictation.core.DictationController);
-  public static final kotlin.jvm.functions.Function0 access$getNowMs$p(com.sonlet.app.dictation.core.DictationController);
-  public static final java.lang.Object access$deliverTranscription(com.sonlet.app.dictation.core.DictationController, long, float[], kotlin.coroutines.Continuation);
-}
-
-public final class com.sonlet.app.dictation.core.DictationErrorCode extends java.lang.Enum<com.sonlet.app.dictation.core.DictationErrorCode> {
-  public static final com.sonlet.app.dictation.core.DictationErrorCode MIC_PERMISSION_DENIED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode MIC_PERMISSION_REVOKED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode MIC_BUSY;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode AUDIO_INIT_FAILED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode AUDIO_READ_FAILED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode MODEL_NOT_FOUND;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode MODEL_CORRUPTED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode MODEL_LOAD_FAILED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode ASR_DECODE_FAILED;
-  public static final com.sonlet.app.dictation.core.DictationErrorCode UNSUPPORTED_AUDIO_FORMAT;
-  public static com.sonlet.app.dictation.core.DictationErrorCode[] values();
-  public static com.sonlet.app.dictation.core.DictationErrorCode valueOf(java.lang.String);
-  public static kotlin.enums.EnumEntries<com.sonlet.app.dictation.core.DictationErrorCode> getEntries();
-}
-
-public interface com.sonlet.app.dictation.core.DictationEvent {
-}
-
-public final class com.sonlet.app.dictation.core.DictationPhase extends java.lang.Enum<com.sonlet.app.dictation.core.DictationPhase> {
-  public static final com.sonlet.app.dictation.core.DictationPhase PREPARING;
-  public static final com.sonlet.app.dictation.core.DictationPhase READY;
-  public static final com.sonlet.app.dictation.core.DictationPhase STARTING;
-  public static final com.sonlet.app.dictation.core.DictationPhase RECORDING;
-  public static final com.sonlet.app.dictation.core.DictationPhase TRANSCRIBING;
-  public static final com.sonlet.app.dictation.core.DictationPhase CANCELLING;
-  public static final com.sonlet.app.dictation.core.DictationPhase ERROR;
-  public static com.sonlet.app.dictation.core.DictationPhase[] values();
-  public static com.sonlet.app.dictation.core.DictationPhase valueOf(java.lang.String);
-  public static kotlin.enums.EnumEntries<com.sonlet.app.dictation.core.DictationPhase> getEntries();
-}
-
-public final class com.sonlet.app.dictation.core.DictationStyle extends java.lang.Enum<com.sonlet.app.dictation.core.DictationStyle> {
-  public static final com.sonlet.app.dictation.core.DictationStyle VERBATIM;
-  public static final com.sonlet.app.dictation.core.DictationStyle NATURAL;
-  public static final com.sonlet.app.dictation.core.DictationStyle CONCISE;
-  public static final com.sonlet.app.dictation.core.DictationStyle NOTES;
-  public static com.sonlet.app.dictation.core.DictationStyle[] values();
-  public static com.sonlet.app.dictation.core.DictationStyle valueOf(java.lang.String);
-  public static kotlin.enums.EnumEntries<com.sonlet.app.dictation.core.DictationStyle> getEntries();
-}
-
-public final class com.sonlet.app.dictation.core.DictationTypesKt {
-  public static final boolean isModelError(com.sonlet.app.dictation.core.DictationErrorCode);
-  public static final boolean canRetrySession(com.sonlet.app.dictation.core.DictationErrorCode);
-  public static final java.util.Set<com.sonlet.app.dictation.core.DictationPhase> getHOLD_PHASES();
-  public static final boolean holdButtonVisible(com.sonlet.app.dictation.core.DictationPhase, boolean, boolean);
-}
-
-public final class com.sonlet.app.dictation.core.DictationUiState {
-  public static final int $stable;
-  public com.sonlet.app.dictation.core.DictationUiState(com.sonlet.app.dictation.core.DictationPhase, java.lang.Long, long, com.sonlet.app.dictation.core.DictationErrorCode, boolean, float);
-  public com.sonlet.app.dictation.core.DictationUiState(com.sonlet.app.dictation.core.DictationPhase, java.lang.Long, long, com.sonlet.app.dictation.core.DictationErrorCode, boolean, float, int, kotlin.jvm.internal.DefaultConstructorMarker);
-  public final com.sonlet.app.dictation.core.DictationPhase getPhase();
-  public final java.lang.Long getSessionId();
-  public final long getDurationMs();
-  public final com.sonlet.app.dictation.core.DictationErrorCode getErrorCode();
-  public final boolean getDurationCapped();
-  public final float getVolumeLevel();
-  public final boolean isBusy();
-  public final com.sonlet.app.dictation.core.DictationPhase component1();
-  public final java.lang.Long component2();
-  public final long component3();
-  public final com.sonlet.app.dictation.core.DictationErrorCode component4();
-  public final boolean component5();
-  public final float component6();
-  public final com.sonlet.app.dictation.core.DictationUiState copy(com.sonlet.app.dictation.core.DictationPhase, java.lang.Long, long, com.sonlet.app.dictation.core.DictationErrorCode, boolean, float);
-  public static com.sonlet.app.dictation.core.DictationUiState copy$default(com.sonlet.app.dictation.core.DictationUiState, com.sonlet.app.dictation.core.DictationPhase, java.lang.Long, long, com.sonlet.app.dictation.core.DictationErrorCode, boolean, float, int, java.lang.Object);
-  public java.lang.String toString();
-  public int hashCode();
-  public boolean equals(java.lang.Object);
-  public com.sonlet.app.dictation.core.DictationUiState();
-}
-
-public interface com.sonlet.app.dictation.core.DraftStore {
-  public abstract com.sonlet.app.dictation.core.DraftStore$Draft load();
-  public abstract void save(com.sonlet.app.dictation.core.DraftStore$Draft);
-  public abstract void clear();
-}
-
-public interface com.sonlet.app.dictation.core.ModelVerificationResult {
-}
-
-public final class com.sonlet.app.dictation.core.ProcessedTranscript {
-  public static final int $stable;
-  public com.sonlet.app.dictation.core.ProcessedTranscript(java.lang.String, java.lang.String, java.util.List<java.lang.String>);
-  public final java.lang.String getRaw();
-  public final java.lang.String getFormatted();
-  public final java.util.List<java.lang.String> getTransformations();
-  public final java.lang.String component1();
-  public final java.lang.String component2();
-  public final java.util.List<java.lang.String> component3();
-  public final com.sonlet.app.dictation.core.ProcessedTranscript copy(java.lang.String, java.lang.String, java.util.List<java.lang.String>);
-  public static com.sonlet.app.dictation.core.ProcessedTranscript copy$default(com.sonlet.app.dictation.core.ProcessedTranscript, java.lang.String, java.lang.String, java.util.List, int, java.lang.Object);
-  public java.lang.String toString();
-  public int hashCode();
-  public boolean equals(java.lang.Object);
-}
-
-public final class com.sonlet.app.dictation.core.SessionGenerationGuard {
-  public static final com.sonlet.app.dictation.core.SessionGenerationGuard$Companion Companion;
-  public static final int $stable;
-  public static final long NO_SESSION;
-  public com.sonlet.app.dictation.core.SessionGenerationGuard();
-  public final long getCurrentSessionId();
-  public final long beginSession();
-  public final void endSession(long);
-  public final void finishSession(long);
-  public final void revoke(long);
-  public final void invalidateAll();
-  public final boolean canApply(long, java.lang.String);
-  public final boolean canDeliver(long);
-  public final boolean markDelivered(long, java.lang.String);
-  public final boolean confirmDelivered(long, java.lang.String);
-  public final boolean isConfirmed(java.lang.String);
-}
-
-public final class com.sonlet.app.dictation.core.TextCharsKt {
-  public static final boolean isHanIdeograph(char);
-}
-
-public interface com.sonlet.app.dictation.core.TranscriptProcessor {
-  public abstract com.sonlet.app.dictation.core.ProcessedTranscript process(java.lang.String, com.sonlet.app.dictation.core.DictationStyle);
-  public static com.sonlet.app.dictation.core.ProcessedTranscript process$default(com.sonlet.app.dictation.core.TranscriptProcessor, java.lang.String, com.sonlet.app.dictation.core.DictationStyle, int, java.lang.Object);
-}
-
-public final class com.sonlet.app.dictation.core.TranscriptText {
-  public static final com.sonlet.app.dictation.core.TranscriptText INSTANCE;
-  public static final int $stable;
-  public final java.lang.String join(java.lang.String, java.lang.String);
-  public final boolean spacingBetween(char, char);
-  public final boolean sentenceGap(java.lang.String, java.lang.String);
-}
-
-public final class com.sonlet.app.dictation.core.VerbatimTranscriptProcessor implements com.sonlet.app.dictation.core.TranscriptProcessor {
-  public static final com.sonlet.app.dictation.core.VerbatimTranscriptProcessor$Companion Companion;
-  public static final int $stable;
-  public com.sonlet.app.dictation.core.VerbatimTranscriptProcessor();
-  public com.sonlet.app.dictation.core.ProcessedTranscript process(java.lang.String, com.sonlet.app.dictation.core.DictationStyle);
-}
-
 public interface com.sonlet.voiceinput.ModelProvider {
-  public abstract java.lang.Object locate(kotlin.coroutines.Continuation<? super com.sonlet.app.asr.model.ModelLocationResult>);
+  public abstract java.lang.Object locate(kotlin.coroutines.Continuation<? super com.sonlet.voiceinput.VoiceInputModel>);
 }
 
 public final class com.sonlet.voiceinput.VoiceInputConfig {
-  public static final int $stable;
-  public com.sonlet.voiceinput.VoiceInputConfig(long, com.sonlet.app.dictation.core.DictationStyle, boolean, int);
-  public com.sonlet.voiceinput.VoiceInputConfig(long, com.sonlet.app.dictation.core.DictationStyle, boolean, int, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public com.sonlet.voiceinput.VoiceInputConfig(long, com.sonlet.voiceinput.VoiceInputStyle, boolean, int);
+  public com.sonlet.voiceinput.VoiceInputConfig(long, com.sonlet.voiceinput.VoiceInputStyle, boolean, int, int, kotlin.jvm.internal.DefaultConstructorMarker);
   public final long getMaxDurationMs();
-  public final com.sonlet.app.dictation.core.DictationStyle getStyle();
+  public final com.sonlet.voiceinput.VoiceInputStyle getStyle();
   public final boolean getEnableVad();
   public final int getNumThreads();
   public final long component1();
-  public final com.sonlet.app.dictation.core.DictationStyle component2();
+  public final com.sonlet.voiceinput.VoiceInputStyle component2();
   public final boolean component3();
   public final int component4();
-  public final com.sonlet.voiceinput.VoiceInputConfig copy(long, com.sonlet.app.dictation.core.DictationStyle, boolean, int);
-  public static com.sonlet.voiceinput.VoiceInputConfig copy$default(com.sonlet.voiceinput.VoiceInputConfig, long, com.sonlet.app.dictation.core.DictationStyle, boolean, int, int, java.lang.Object);
+  public final com.sonlet.voiceinput.VoiceInputConfig copy(long, com.sonlet.voiceinput.VoiceInputStyle, boolean, int);
+  public static com.sonlet.voiceinput.VoiceInputConfig copy$default(com.sonlet.voiceinput.VoiceInputConfig, long, com.sonlet.voiceinput.VoiceInputStyle, boolean, int, int, java.lang.Object);
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);
@@ -401,15 +27,13 @@ public interface com.sonlet.voiceinput.VoiceInputError {
 }
 
 public final class com.sonlet.voiceinput.VoiceInputErrorKt {
-  public static final com.sonlet.voiceinput.VoiceInputError toVoiceInputError(com.sonlet.app.dictation.core.DictationErrorCode);
   public static final com.sonlet.voiceinput.VoiceInputError startBlockedReason(boolean, boolean, boolean);
 }
 
 public interface com.sonlet.voiceinput.VoiceInputEvent {
 }
 
-public final class com.sonlet.voiceinput.VoiceInputEventKt {
-  public static final com.sonlet.voiceinput.VoiceInputEvent toVoiceInputEvent(com.sonlet.app.dictation.core.DictationEvent);
+public interface com.sonlet.voiceinput.VoiceInputModel {
 }
 
 public final class com.sonlet.voiceinput.VoiceInputPhase extends java.lang.Enum<com.sonlet.voiceinput.VoiceInputPhase> {
@@ -433,7 +57,7 @@ public interface com.sonlet.voiceinput.VoiceInputSession {
   public abstract void start();
   public abstract void finish();
   public abstract void cancel();
-  public abstract void setStyle(com.sonlet.app.dictation.core.DictationStyle);
+  public abstract void setStyle(com.sonlet.voiceinput.VoiceInputStyle);
   public abstract void retryModel();
   public abstract void dismissError();
   public abstract void onAppBackgrounded();
@@ -442,7 +66,6 @@ public interface com.sonlet.voiceinput.VoiceInputSession {
 }
 
 public final class com.sonlet.voiceinput.VoiceInputState {
-  public static final int $stable;
   public com.sonlet.voiceinput.VoiceInputState(com.sonlet.voiceinput.VoiceInputPhase, java.lang.Long, long, boolean, float, com.sonlet.voiceinput.VoiceInputError);
   public com.sonlet.voiceinput.VoiceInputState(com.sonlet.voiceinput.VoiceInputPhase, java.lang.Long, long, boolean, float, com.sonlet.voiceinput.VoiceInputError, int, kotlin.jvm.internal.DefaultConstructorMarker);
   public final com.sonlet.voiceinput.VoiceInputPhase getPhase();
@@ -466,28 +89,32 @@ public final class com.sonlet.voiceinput.VoiceInputState {
   public com.sonlet.voiceinput.VoiceInputState();
 }
 
-public final class com.sonlet.voiceinput.VoiceInputStateKt {
-  public static final com.sonlet.voiceinput.VoiceInputPhase toVoiceInputPhase(com.sonlet.app.dictation.core.DictationPhase);
-  public static final com.sonlet.voiceinput.VoiceInputState toVoiceInputState(com.sonlet.app.dictation.core.DictationUiState);
+public final class com.sonlet.voiceinput.VoiceInputStyle extends java.lang.Enum<com.sonlet.voiceinput.VoiceInputStyle> {
+  public static final com.sonlet.voiceinput.VoiceInputStyle VERBATIM;
+  public static final com.sonlet.voiceinput.VoiceInputStyle NATURAL;
+  public static final com.sonlet.voiceinput.VoiceInputStyle CONCISE;
+  public static final com.sonlet.voiceinput.VoiceInputStyle NOTES;
+  public static com.sonlet.voiceinput.VoiceInputStyle[] values();
+  public static com.sonlet.voiceinput.VoiceInputStyle valueOf(java.lang.String);
+  public static kotlin.enums.EnumEntries<com.sonlet.voiceinput.VoiceInputStyle> getEntries();
 }
 
 public final class com.sonlet.voiceinput.VoiceResult {
-  public static final int $stable;
-  public com.sonlet.voiceinput.VoiceResult(long, java.lang.String, java.lang.String, java.lang.String, com.sonlet.app.dictation.core.DictationStyle, long);
+  public com.sonlet.voiceinput.VoiceResult(long, java.lang.String, java.lang.String, java.lang.String, com.sonlet.voiceinput.VoiceInputStyle, long);
   public final long getSessionId();
   public final java.lang.String getResultId();
   public final java.lang.String getText();
   public final java.lang.String getOriginal();
-  public final com.sonlet.app.dictation.core.DictationStyle getStyle();
+  public final com.sonlet.voiceinput.VoiceInputStyle getStyle();
   public final long getDurationMs();
   public final long component1();
   public final java.lang.String component2();
   public final java.lang.String component3();
   public final java.lang.String component4();
-  public final com.sonlet.app.dictation.core.DictationStyle component5();
+  public final com.sonlet.voiceinput.VoiceInputStyle component5();
   public final long component6();
-  public final com.sonlet.voiceinput.VoiceResult copy(long, java.lang.String, java.lang.String, java.lang.String, com.sonlet.app.dictation.core.DictationStyle, long);
-  public static com.sonlet.voiceinput.VoiceResult copy$default(com.sonlet.voiceinput.VoiceResult, long, java.lang.String, java.lang.String, java.lang.String, com.sonlet.app.dictation.core.DictationStyle, long, int, java.lang.Object);
+  public final com.sonlet.voiceinput.VoiceResult copy(long, java.lang.String, java.lang.String, java.lang.String, com.sonlet.voiceinput.VoiceInputStyle, long);
+  public static com.sonlet.voiceinput.VoiceResult copy$default(com.sonlet.voiceinput.VoiceResult, long, java.lang.String, java.lang.String, java.lang.String, com.sonlet.voiceinput.VoiceInputStyle, long, int, java.lang.Object);
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);

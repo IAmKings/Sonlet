@@ -1,6 +1,5 @@
 package com.sonlet.voiceinput
 
-import com.sonlet.app.dictation.core.DictationErrorCode
 
 /**
  * 宿主能看到的错误。
@@ -27,26 +26,6 @@ sealed interface VoiceInputError {
 }
 
 /** 内部错误码到公开错误的映射;新增错误码时必须在这里显式落位。 */
-fun DictationErrorCode.toVoiceInputError(): VoiceInputError = when (this) {
-    DictationErrorCode.MODEL_NOT_FOUND,
-    DictationErrorCode.MODEL_CORRUPTED,
-    DictationErrorCode.MODEL_LOAD_FAILED,
-    -> VoiceInputError.ModelUnavailable(name)
-
-    DictationErrorCode.MIC_PERMISSION_DENIED,
-    DictationErrorCode.MIC_PERMISSION_REVOKED,
-    -> VoiceInputError.RecordingPermissionMissing
-
-    DictationErrorCode.AUDIO_READ_FAILED,
-    DictationErrorCode.AUDIO_INIT_FAILED,
-    -> VoiceInputError.AudioReadFailed(null)
-
-    DictationErrorCode.MIC_BUSY -> VoiceInputError.Internal("recorder busy")
-
-    DictationErrorCode.ASR_DECODE_FAILED,
-    DictationErrorCode.UNSUPPORTED_AUDIO_FORMAT,
-    -> VoiceInputError.Internal(name)
-}
 
 /**
  * 现在能不能开始一次录音。

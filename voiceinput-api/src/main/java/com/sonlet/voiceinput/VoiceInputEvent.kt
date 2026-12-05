@@ -1,6 +1,5 @@
 package com.sonlet.voiceinput
 
-import com.sonlet.app.dictation.core.DictationEvent
 
 /**
  * 非交付类事件:轻提示用。允许丢弃(宿主来不及消费时直接忽略),
@@ -20,10 +19,3 @@ sealed interface VoiceInputEvent {
     data object RouteChanged : VoiceInputEvent
 }
 
-fun DictationEvent.toVoiceInputEvent(): VoiceInputEvent? = when (this) {
-    is DictationEvent.TranscriptEmpty -> VoiceInputEvent.TranscriptEmpty(original)
-    DictationEvent.TooShort -> VoiceInputEvent.TooShort
-    DictationEvent.DurationCapped -> VoiceInputEvent.DurationCapped
-    DictationEvent.RouteChanged -> VoiceInputEvent.RouteChanged
-    is DictationEvent.TranscriptReady -> null
-}
