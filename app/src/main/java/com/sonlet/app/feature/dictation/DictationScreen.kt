@@ -77,7 +77,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonlet.app.R
-import com.sonlet.app.audio.capture.AudioInterruptionObserver
 import com.sonlet.app.dictation.core.DictationErrorCode
 import com.sonlet.app.dictation.core.DictationPhase
 import com.sonlet.app.dictation.core.HOLD_PHASES
@@ -132,23 +131,6 @@ fun DictationScreen(viewModel: DictationViewModel, onCheckUpdate: () -> Unit = {
         permission.refresh()
         if (permission.granted && state.errorCode.isMicPermissionError()) {
             viewModel.dismissError()
-        }
-    }
-
-    // AC-P0-015:输入设备被移除(蓝牙断连/拔线)时主动终止会话,
-    // 而不是等读取失败兜底(那是 AUDIO_READ_FAILED,语义不同)
-    val audioManager = remember(context) {
-        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-    }
-    DisposableEffect(viewModel, audioManager) {
-        if (audioManager == null) {
-            onDispose { }
-        } else {
-            val observer = AudioInterruptionObserver(audioManager) {
-                viewModel.onAudioRouteInterrupted()
-            }
-            observer.register()
-            onDispose { observer.unregister() }
         }
     }
 
