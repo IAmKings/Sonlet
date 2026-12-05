@@ -146,7 +146,8 @@ def verify_apk(apk, sdk, tag, code, variant="bundled"):
             ]
         if forbidden:
             raise ValueError(f"managed 包不应包含模型资产: {forbidden}")
-    native_dir = ROOT / "app/src/main/jniLibs/arm64-v8a"
+    # M0 拆模块后原生库随 engine 模块走;这里写死模块路径而不是 app,免得再漂移
+    native_dir = ROOT / "voiceinput-engine/src/main/jniLibs/arm64-v8a"
     for name in NATIVE_LIBRARIES:
         with (native_dir / name).open("rb") as stream:
             assets[f"lib/arm64-v8a/{name}"] = stream_sha256(stream)
