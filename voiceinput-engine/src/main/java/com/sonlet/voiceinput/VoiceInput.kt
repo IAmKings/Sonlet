@@ -17,7 +17,6 @@ import com.sonlet.app.audio.capture.PcmAudioRecorder
 import com.sonlet.app.audio.vad.SileroVoiceSegmenter
 import com.sonlet.app.dictation.core.DictationCommand
 import com.sonlet.app.dictation.core.DictationController
-import com.sonlet.app.dictation.core.DictationStyle
 import com.sonlet.app.dictation.core.ModelVerificationResult
 import com.sonlet.app.dictation.core.VerbatimTranscriptProcessor
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +43,7 @@ object VoiceInput {
 }
 
 internal class ProviderModelLocator(private val provider: ModelProvider) : ModelLocator {
-    override suspend fun locate(): ModelLocationResult = provider.locate()
+    override suspend fun locate(): ModelLocationResult = provider.locate().toLocationResult()
 }
 
 internal class VoiceInputSessionImpl(
@@ -76,7 +75,7 @@ internal class VoiceInputSessionImpl(
         modelVerification = { ModelVerificationResult.Ok },
         processor = VerbatimTranscriptProcessor(),
         scope = scope,
-        styleProvider = { style },
+        styleProvider = { style.toDictationStyle() },
         speechSegmenter = segmenter,
         errorLogger = { throwable -> Log.w(tag, "会话异常", throwable) },
         nowMs = { SystemClock.elapsedRealtime() },
@@ -86,7 +85,7 @@ internal class VoiceInputSessionImpl(
     private var released = false
 
     @Volatile
-    private var style: DictationStyle = config.style
+    private var style: VoiceInputStyle = config.style
 
     override val state: StateFlow<VoiceInputState> = controller.state
         .map { it.toVoiceInputState() }
@@ -127,7 +126,7 @@ internal class VoiceInputSessionImpl(
         }
     }
 
-    override fun setStyle(style: DictationStyle) {
+    override fun setStyle(style: VoiceInputStyle) {
         this.style = style
     }
 

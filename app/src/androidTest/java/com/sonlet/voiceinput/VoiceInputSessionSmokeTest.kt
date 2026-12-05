@@ -4,7 +4,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sonlet.app.asr.model.ModelLocation
 import com.sonlet.app.asr.model.ModelLocationResult
-import com.sonlet.app.dictation.core.DictationStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -26,11 +25,9 @@ class VoiceInputSessionSmokeTest {
 
     /** assets 里的模型位置;managed 构建没有这份资产,用例会 assume 跳过 */
     private val bundledProvider = ModelProvider {
-        ModelLocationResult.Ready(
-            ModelLocation.Bundled(
-                modelAsset = "sensevoice/model.int8.onnx",
-                tokensAsset = "sensevoice/tokens.txt",
-            ),
+        VoiceInputModel.Bundled(
+            modelAsset = "sensevoice/model.int8.onnx",
+            tokensAsset = "sensevoice/tokens.txt",
         )
     }
 
@@ -38,7 +35,7 @@ class VoiceInputSessionSmokeTest {
     fun sessionReachesReadyAndReleases() = runBlocking {
         val session = VoiceInput.open(
             context = context,
-            config = VoiceInputConfig(maxDurationMs = 5_000, style = DictationStyle.VERBATIM),
+            config = VoiceInputConfig(maxDurationMs = 5_000, style = VoiceInputStyle.VERBATIM),
             modelProvider = bundledProvider,
         )
         try {
@@ -57,7 +54,7 @@ class VoiceInputSessionSmokeTest {
         val session = VoiceInput.open(
             context = context,
             config = VoiceInputConfig(maxDurationMs = 1_000),
-            modelProvider = { ModelLocationResult.NeedsDownload },
+            modelProvider = { VoiceInputModel.Unavailable("not downloaded") },
         )
         try {
             assertNull("权限与 ABI 都满足时 canStart 应为 null", session.canStart())

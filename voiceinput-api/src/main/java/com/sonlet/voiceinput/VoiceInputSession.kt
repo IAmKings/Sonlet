@@ -27,7 +27,7 @@ interface VoiceInputSession {
     fun cancel()
 
     /** 切换后续交付使用的风格;只影响之后的会话结果,不改已交付的内容 */
-    fun setStyle(style: com.sonlet.app.dictation.core.DictationStyle)
+    fun setStyle(style: VoiceInputStyle)
 
     /** 模型装好后重试装载(宿主调用安装器之后) */
     fun retryModel()

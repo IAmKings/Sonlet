@@ -61,7 +61,7 @@ JitPack 按 tag 缓存构建结果,配置改错后**必须换新 tag**才会重�
 val session = VoiceInput.open(
     context = context,
     config = VoiceInputConfig(maxDurationMs = 30_000),
-    modelProvider = { ModelLocationResult.Ready(ModelLocation.Bundled("sensevoice/model.int8.onnx", "sensevoice/tokens.txt")) },
+    modelProvider = { VoiceInputModel.Ready(ModelLocation.Bundled("sensevoice/model.int8.onnx", "sensevoice/tokens.txt")) },
 )
 session.state.collect { if (it.phase == VoiceInputPhase.READY) session.start() }
 session.results.collect { println(it.text) }
