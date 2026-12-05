@@ -99,7 +99,7 @@ jobs:
 
       # 模型归档约 460MB,按归档 SHA 缓存,避免每次发版都重新下载
       - name: 缓存模型下载
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/downloads
           key: sensevoice-archive-7d1efa2138a65b0b
