@@ -45,13 +45,13 @@ repositories { maven("https://jitpack.io") }
 
 dependencies {
     // 只用推理与采集
-    implementation("com.github.IAmKings.Sonlet:voiceinput-engine:voiceinput-0.1.1")
+    implementation("com.github.IAmKings.Sonlet:voiceinput-engine:voiceinput-0.1.2")
     // 需要共享模型库再引这一行(会带 ModelShelf SDK)
-    implementation("com.github.IAmKings.Sonlet:voiceinput-modelshelf:voiceinput-0.1.1")
+    implementation("com.github.IAmKings.Sonlet:voiceinput-modelshelf:voiceinput-0.1.2")
 }
 ```
 
-坐标格式是 `com.github.IAmKings.Sonlet:<模块>:<tag>`:版本就是 tag 名(`voiceinput-0.1.1`),不是 `0.1.1`。`voiceinput-api` 会作为传递依赖自动带入。
+坐标格式是 `com.github.IAmKings.Sonlet:<模块>:<tag>`:版本就是 tag 名(`voiceinput-0.1.2`),不是 `0.1.1`。`voiceinput-api` 会作为传递依赖自动带入。
 
 JitPack 按 tag 缓存构建结果,配置改错后**必须换新 tag**才会重建;仓库里的 `jitpack.yml` 负责删掉本地 JBR 路径并跑 `publishToMavenLocal`。
 
