@@ -21,7 +21,7 @@ TOKENS_SHA256="f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
 
 VAD_NAME="silero_vad.onnx"
 VAD_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${VAD_NAME}"
-# 与仓库中 app/src/main/assets/vad/silero_vad.onnx 一致(该文件随库提交,设备测试即用它)
+# 与仓库中 voiceinput-engine/src/main/assets/vad/silero_vad.onnx 一致(随库提交,设备测试即用它)
 VAD_SHA256="a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
 
 mkdir -p "${CACHE_DIR}" "${MODEL_DIR}" "${TOKENS_DIR}" "${TEST_WAV_DIR}"
@@ -78,7 +78,7 @@ extract_file "test_wavs/zh.wav" "${TEST_WAV_DIR}/zh.wav"
 extract_file "test_wavs/en.wav" "${TEST_WAV_DIR}/en.wav"
 
 # P1 VAD 小模型(1.8MB):随库提交,此处只校验;缺失时才下载
-VAD_PATH="${REPO_ROOT}/app/src/main/assets/vad/${VAD_NAME}"
+VAD_PATH="${REPO_ROOT}/voiceinput-engine/src/main/assets/vad/${VAD_NAME}"
 if [[ -f "${VAD_PATH}" ]]; then
     verify_sha256 "${VAD_PATH}" "${VAD_SHA256}"
 else
