@@ -34,6 +34,12 @@
   <div class="shot"><img src="assets/recording.jpg" width="351" height="780" alt="Sonlet 录音中界面:计时 00:02 / 05:00,中央为结束并转写按钮"></div>
 </section>
 
+<section class="update" id="update" hidden>
+  <h3>本次更新 <span class="meta" id="update-version"></span></h3>
+  <ul id="update-notes"></ul>
+  <p class="meta"><span id="update-date"></span> · <a class="more" id="update-link" href="https://github.com/IAmKings/Sonlet/releases">查看完整说明 →</a></p>
+</section>
+
 <h2>和云输入法比</h2>
 <table>
   <tr><th>维度</th><th>Sonlet</th><th>常见云输入法</th></tr>
@@ -109,5 +115,40 @@
   <p>代码 MIT;SenseVoice 权重 Apache-2.0;sherpa-onnx 与 Silero 许可见第三方清单。</p>
 </footer>
 </div>
+<script>
+(function () {
+  var box = document.getElementById('update');
+  var URL_ = 'assets/latest.json';
+  fetch(URL_, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (rel) {
+    if (!rel || !rel.tag_name) return;
+    var notes = (rel.body || '').split('\n')
+      .map(function (l) { return l.trim(); })
+      .map(function (l) {
+        return l.replace(/^[*-]\s*/, '')
+                .replace(/\*\*/g, '')
+                .replace(/\s+by @\S+.*$/, '')
+                .trim();
+      })
+      .filter(function (l) {
+        if (!l || l.charAt(0) === '#') return false;
+        if (/^(What's Changed|Full Changelog|Contributors)\b/i.test(l)) return false;
+        if (/^https?:/i.test(l)) return false;
+        return true;
+      })
+      .slice(0, 3);
+    if (!notes.length) return;
+    document.getElementById('update-version').textContent = rel.tag_name;
+    var ul = document.getElementById('update-notes');
+    notes.forEach(function (n) { var li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
+    if (rel.published_at) {
+      var d = new Date(rel.published_at);
+      var opts = { locale: 'zh-CN' };
+      document.getElementById('update-date').textContent = d.toLocaleDateString(opts.locale, opts.format);
+    }
+    if (rel.html_url) document.getElementById('update-link').href = rel.html_url;
+    box.hidden = false;
+  }).catch(function () { /* 拿不到就保持隐藏,页面其余部分照常 */ });
+})();
+</script>
 </body>
 </html>

@@ -34,6 +34,12 @@
   <div class="shot"><img src="../assets/recording.jpg" width="351" height="780" alt="Sonlet while recording: timer at 00:02 / 05:00 with a stop-and-transcribe button"></div>
 </section>
 
+<section class="update" id="update" hidden>
+  <h3>What's new <span class="meta" id="update-version"></span></h3>
+  <ul id="update-notes"></ul>
+  <p class="meta"><span id="update-date"></span> · <a class="more" id="update-link" href="https://github.com/IAmKings/Sonlet/releases">Full release notes →</a></p>
+</section>
+
 <h2>Versus cloud keyboards</h2>
 <table>
   <tr><th></th><th>Sonlet</th><th>Typical cloud IME</th></tr>
@@ -109,5 +115,40 @@
   <p>Code MIT; SenseVoice weights Apache-2.0; sherpa-onnx and Silero listed in the third-party file.</p>
 </footer>
 </div>
+<script>
+(function () {
+  var box = document.getElementById('update');
+  var URL_ = '../assets/latest.json';
+  fetch(URL_, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (rel) {
+    if (!rel || !rel.tag_name) return;
+    var notes = (rel.body || '').split('\n')
+      .map(function (l) { return l.trim(); })
+      .map(function (l) {
+        return l.replace(/^[*-]\s*/, '')
+                .replace(/\*\*/g, '')
+                .replace(/\s+by @\S+.*$/, '')
+                .trim();
+      })
+      .filter(function (l) {
+        if (!l || l.charAt(0) === '#') return false;
+        if (/^(What's Changed|Full Changelog|Contributors)\b/i.test(l)) return false;
+        if (/^https?:/i.test(l)) return false;
+        return true;
+      })
+      .slice(0, 3);
+    if (!notes.length) return;
+    document.getElementById('update-version').textContent = rel.tag_name;
+    var ul = document.getElementById('update-notes');
+    notes.forEach(function (n) { var li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
+    if (rel.published_at) {
+      var d = new Date(rel.published_at);
+      var opts = { locale: 'en', format: { year: 'numeric', month: 'short', day: 'numeric' } };
+      document.getElementById('update-date').textContent = d.toLocaleDateString(opts.locale, opts.format);
+    }
+    if (rel.html_url) document.getElementById('update-link').href = rel.html_url;
+    box.hidden = false;
+  }).catch(function () { /* 拿不到就保持隐藏,页面其余部分照常 */ });
+})();
+</script>
 </body>
 </html>
