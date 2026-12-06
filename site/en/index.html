@@ -139,6 +139,10 @@
     if (!notes.length) return;
     document.getElementById('update-version').textContent = rel.tag_name;
     var ul = document.getElementById('update-notes');
+    // Release notes 目前用中文写;英文页不夹一串中文,改成一句说明 + 链接
+    if (/[\u4e00-\u9fff]/.test(notes.join(''))) {
+      notes = ['Release notes are currently written in Chinese on GitHub.'];
+    }
     notes.forEach(function (n) { var li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
     if (rel.published_at) {
       var d = new Date(rel.published_at);
