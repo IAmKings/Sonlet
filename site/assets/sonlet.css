@@ -55,3 +55,10 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}
 
 .lang{margin-left:auto;font-size:13px}
 .lang a{text-decoration:none}
+
+.update{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:16px 18px;margin:18px 0}
+.update h3{margin:0 0 6px}
+.update ul{margin:8px 0 0;padding-left:18px}
+.update li{margin:4px 0;font-size:14px}
+.update .meta{font-size:12px;color:var(--muted)}
+.update a.more{font-size:13px;text-decoration:none}
