@@ -121,4 +121,5 @@
     <string name="storage_private_label">仅本应用</string>
     <string name="storage_unset_label">未选择</string>
     <string name="btn_install_model_metered">使用移动网络下载</string>
+    <string name="update_install_not_completed">安装未完成：若系统提示扫描应用，请选择「继续安装」</string>
 </resources>

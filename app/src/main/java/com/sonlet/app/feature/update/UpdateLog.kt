@@ -20,6 +20,7 @@ internal fun UpdatePhase.logName(): String = when (this) {
     is UpdatePhase.NeedInstallPermission -> "NeedInstallPermission"
     is UpdatePhase.CheckFailed -> "CheckFailed"
     is UpdatePhase.DownloadFailed -> "DownloadFailed"
+    is UpdatePhase.InstallNotCompleted -> "InstallNotCompleted"
 }
 
 /** 失败原因;只用于日志,不展示给用户(弹窗文案保持中性)。 */

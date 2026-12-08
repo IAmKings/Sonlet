@@ -77,6 +77,7 @@ private fun UpdateHost() {
     // 资源值在组合期取,避免 LocalContext 拿到的 Configuration 过期
     val upToDateMessage = stringResource(R.string.update_up_to_date)
     val checkFailedMessage = stringResource(R.string.update_check_failed)
+    val installNotCompletedMessage = stringResource(R.string.update_install_not_completed)
 
     // 记录状态迁移，失败原因只留在本机日志，便于用户反馈时定位
     LaunchedEffect(state) {
@@ -93,6 +94,8 @@ private fun UpdateHost() {
         val message = when {
             phase is UpdatePhase.UpToDate -> upToDateMessage
             phase is UpdatePhase.CheckFailed -> checkFailedMessage
+            // 系统安装器没把版本换掉(用户取消/被安全扫描拦):给出可执行的下一步
+            phase is UpdatePhase.InstallNotCompleted -> installNotCompletedMessage
             else -> null
         }
         if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

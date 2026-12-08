@@ -144,7 +144,7 @@ scripts/fetch_model.sh
 
 ### 模型存储位置（managed）
 
-ModelShelf `v0.1.0-beta.12` 起，`StorageSelection.Auto` **只恢复已持久化的共享目录授权**；没有授权时
+ModelShelf `v0.1.0-beta.12` 起(0.1.x 系列行为相同)，`StorageSelection.Auto` **只恢复已持久化的共享目录授权**；没有授权时
 `ModelLibrarySdk.open` 返回 `Rejected(AUTH_REQUIRED / DIRECTORY_AUTH_REQUIRED)`，不再静默落到应用私有目录。
 所以 managed 包第一次下载前必须让用户明确选一次，选择记在 `shared_prefs/model_storage.xml`：
 

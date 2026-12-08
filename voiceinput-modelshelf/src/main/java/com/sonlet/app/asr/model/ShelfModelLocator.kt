@@ -164,6 +164,12 @@ class ShelfModelLocator(
         }
         return when (val open = ModelLibrarySdk.open(context, storage)) {
             is LibraryOpen.Ready -> open.library
+            is LibraryOpen.RequiresIdentityConfirmation -> {
+                // 目录里的库身份变了,不自动信任:按"需要重新选存储"处理
+                Log.w(TAG, "library identity changed stored=${open.storedLibraryId} current=${open.currentLibraryId}")
+                openFailure = ModelLocationResult.NeedsStorage
+                null
+            }
             is LibraryOpen.Rejected -> {
                 Log.w(TAG, "library rejected code=${open.error.code}")
                 // beta.12 起 Auto 没授权会明确报 AUTH_REQUIRED;清掉记下的选择,让界面重新问
