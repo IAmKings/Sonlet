@@ -188,6 +188,25 @@ gh release upload models-v1 dist/models/v1/manifest.json --clobber
 
 ## 发布
 
+### Release 正文写中英两段
+
+从 0.1.20 起,Release 正文固定分成两段,顺序不限,但**标题必须是这两个词**:
+
+```markdown
+## 中文
+- 修复: 更新提示每次启动都弹
+- 功能: 设置页显示模型占用
+
+## English
+- Fixed: update prompt repeated on every launch
+- Added: model size in settings
+```
+
+原因:介绍页(`site/`)是双语的,它按页面语言各取一段,见 `site/index.html` 与 `site/en/index.html` 里的 `pickSection()`。没有分段的旧 release 会走回退:中文页取全文前三条,英文页在检测到中文时只显示一句「Release notes are currently written in Chinese on GitHub.」。
+
+写正文时注意:每条一行、以 `- ` 开头;页面只取前三条,所以把最重要的放前面;页面会自动去掉 `**` 与 `by @user in <url>` 尾巴,不用手工清理。
+
+
 发布分两步：**候选构建**与**公开动作**。推 tag 只产生候选包，不会自动出现在 Releases 页面。
 
 ### 1. 构建候选包
