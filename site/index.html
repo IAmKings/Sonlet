@@ -118,16 +118,11 @@
 <script>
 (function () {
   var box = document.getElementById('update');
-  var URL_ = 'assets/latest.json';
-  fetch(URL_, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (rel) {
-    if (!rel || !rel.tag_name) return;
-    var notes = (rel.body || '').split('\n')
+  function parseNotes(body) {
+    return body.split('\n')
       .map(function (l) { return l.trim(); })
       .map(function (l) {
-        return l.replace(/^[*-]\s*/, '')
-                .replace(/\*\*/g, '')
-                .replace(/\s+by @\S+.*$/, '')
-                .trim();
+        return l.replace(/^[*-]\s*/, '').replace(/\*\*/g, '').replace(/\s+by @\S+.*$/, '').trim();
       })
       .filter(function (l) {
         if (!l || l.charAt(0) === '#') return false;
@@ -136,6 +131,22 @@
         return true;
       })
       .slice(0, 3);
+  }
+  // Release 正文按「## 中文」「## English」分段;各取自己那段
+  function pickSection(body, lang) {
+    var parts = body.split(/^##\s+/m);
+    for (var i = 0; i < parts.length; i++) {
+      var head = parts[i].split('\n')[0].trim().toLowerCase();
+      if (head === lang.toLowerCase()) return parseNotes(parts[i].split('\n').slice(1).join('\n'));
+    }
+    return [];
+  }
+
+  var URL_ = 'assets/latest.json';
+  fetch(URL_, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (rel) {
+    if (!rel || !rel.tag_name) return;
+    var notes = pickSection(rel.body || '', '中文');
+    if (!notes.length) notes = parseNotes(rel.body || '');
     if (!notes.length) return;
     document.getElementById('update-version').textContent = rel.tag_name;
     var ul = document.getElementById('update-notes');
