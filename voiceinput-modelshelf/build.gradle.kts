@@ -31,8 +31,8 @@ dependencies {
     // ModelShelf SDK 只在 Release 上以 aar 分发,而库模块不能直接依赖本地 aar,
     // 这里用从 aar 里取出的 classes.jar;Manifest 里的 INTERNET/ACCESS_NETWORK_STATE
     // 由 app 声明,混淆规则抄在 consumer-rules.pro
-    implementation(files("libs/modelshelf-sdk-0.1.0-beta.12.jar"))
-    implementation(files("libs/modelshelf-core-0.1.0-beta.12.jar"))
+    implementation(files("libs/modelshelf-sdk-0.1.3.aar"))
+    implementation(files("libs/modelshelf-core-0.1.3.jar"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

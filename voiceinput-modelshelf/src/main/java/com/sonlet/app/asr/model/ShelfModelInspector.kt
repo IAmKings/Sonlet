@@ -80,6 +80,12 @@ class ShelfModelInspector(
                 Log.w(TAG, "library rejected code=${open.error.code}")
                 null
             }
+            // 0.1.x 新增:目录里的库身份与记下的不一致(换机、被别的应用重建过)。
+            // 不自动信任,交给界面让用户重新选目录。
+            is LibraryOpen.RequiresIdentityConfirmation -> {
+                Log.w(TAG, "library identity changed stored=${open.storedLibraryId} current=${open.currentLibraryId}")
+                null
+            }
             is LibraryOpen.RequiresConfirmation -> {
                 Log.w(TAG, "library needs confirmation entries=${open.foreignEntries.size}")
                 null

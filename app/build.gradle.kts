@@ -121,7 +121,7 @@ dependencies {
     implementation(project(":voiceinput-engine"))
     implementation(project(":voiceinput-modelshelf"))
     implementation(libs.androidx.core.ktx)
-    implementation("com.github.IAmKings.ReleaseKite:releasekite:v0.1.0")
+    implementation("com.github.IAmKings.ReleaseKite:releasekite:v0.3.0")
     // ModelShelf 共享模型库(二进制入库,校验见 scripts/verify_shelf_libs.sh)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.lifecycle.runtime.ktx)

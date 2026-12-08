@@ -112,4 +112,5 @@
     <string name="storage_private_label">App only</string>
     <string name="storage_unset_label">Not chosen</string>
     <string name="btn_install_model_metered">Download over mobile data</string>
+    <string name="update_install_not_completed">Install not completed: if the system asks to scan the app, choose Continue install.</string>
 </resources>
