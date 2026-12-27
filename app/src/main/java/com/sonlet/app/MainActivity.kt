@@ -18,8 +18,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sonlet.app.feature.update.UpdateDialog
+import com.sonlet.app.feature.update.UpdateToast
 import com.sonlet.app.feature.update.failureOrNull
 import com.sonlet.app.feature.update.logName
+import com.sonlet.app.feature.update.toastOrNull
 import com.sonlet.app.feature.dictation.DictationScreen
 import com.sonlet.app.feature.dictation.DictationViewModel
 import com.sonlet.app.ui.theme.SonletTheme
@@ -90,12 +92,12 @@ private fun UpdateHost() {
                 if (failure != null) append(" failure=").append(failure)
             },
         )
-        // 检查完成的两端也要给反馈:否则用户点了「检查更新」看不到任何变化
-        val message = when {
-            phase is UpdatePhase.UpToDate -> upToDateMessage
-            phase is UpdatePhase.CheckFailed -> checkFailedMessage
-            // 系统安装器没把版本换掉(用户取消/被安全扫描拦):给出可执行的下一步
-            phase is UpdatePhase.InstallNotCompleted -> installNotCompletedMessage
+        // 只给用户主动触发的检查结果、以及需要处理的安装中断弹 Toast;
+        // 冷启动自动检查无更新时保持安静
+        val message = when (phase.toastOrNull()) {
+            UpdateToast.UpToDate -> upToDateMessage
+            UpdateToast.CheckFailed -> checkFailedMessage
+            UpdateToast.InstallNotCompleted -> installNotCompletedMessage
             else -> null
         }
         if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

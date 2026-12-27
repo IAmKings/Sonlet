@@ -1,6 +1,19 @@
 package com.sonlet.app.feature.update
 
 import io.github.releasekite.core.UpdatePhase
+import io.github.releasekite.core.UpdateTrigger
+
+/** 哪些更新阶段值得弹一句 Toast。启动时的自动检查无更新应保持安静。 */
+internal enum class UpdateToast { UpToDate, CheckFailed, InstallNotCompleted }
+
+internal fun UpdatePhase.toastOrNull(): UpdateToast? = when (this) {
+    // 手动点「检查更新」必须给结果反馈;冷启动自动检查没新版本时不打扰
+    is UpdatePhase.UpToDate -> if (trigger == UpdateTrigger.MANUAL) UpdateToast.UpToDate else null
+    is UpdatePhase.CheckFailed -> if (trigger == UpdateTrigger.MANUAL) UpdateToast.CheckFailed else null
+    // 安装器没换掉版本,无论谁触发都要给出下一步
+    is UpdatePhase.InstallNotCompleted -> UpdateToast.InstallNotCompleted
+    else -> null
+}
 
 /**
  * 更新阶段的稳定名字。
